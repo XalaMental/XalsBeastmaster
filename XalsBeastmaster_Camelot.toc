@@ -1,0 +1,57 @@
+## Interface: 16001
+## Title: Xal's Beastmaster
+## Version: @project-version@
+## Notes: A hunter's companion. Takes a snapshot of what your pet has learned, shows what it is still missing, and tells you who teaches it and where to find them.
+## Author: XalaMental
+## X-License: All Rights Reserved
+## X-Curse-Project-ID: 1852839
+## SavedVariables: XalsBeastmasterDB
+## IconTexture: Interface\AddOns\XalsBeastmaster\Icon.png
+
+libs\LibStub\LibStub.lua
+libs\CallbackHandler\CallbackHandler-1.0.lua
+libs\LibDataBroker\LibDataBroker-1.1.lua
+libs\LibDBIcon\LibDBIcon-1.0.lua
+
+Bootstrap.lua
+XalsSkins.lua
+BrandStyle.lua
+Xals3D.lua
+XalsStyles.lua
+MenuArt.lua
+WhatsNew.lua
+PetData.lua
+PetSpells.lua
+FoodItems.lua
+Pet.lua
+Planner.lua
+Rares.lua
+LearnAlert.lua
+NamePlates.lua
+NearAlert.lua
+SpawnData.lua
+Spawns.lua
+Hunt.lua
+StableLog.lua
+ZoneAlerts.lua
+Tracker.lua
+Warnings.lua
+PlacesData.lua
+Vendors.lua
+Shopping.lua
+NpcData.lua
+Journal.lua
+Tooltips.lua
+HuntMap.lua
+Feed.lua
+Bars.lua
+Combat.lua
+Tracking.lua
+RareAlert.lua
+MainPet.lua
+MapLayer.lua
+Engine.lua
+SettingsPanel.lua
+MainWindow.lua
+MinimapButton.lua
+ChatCommands.lua
