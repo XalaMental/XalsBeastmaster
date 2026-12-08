@@ -680,6 +680,15 @@ local function BeastCard(opts)
     end
 end
 
+-- Every skill a rare teaches, learned or not.
+local function RareSkills(r)
+    local skills = {}
+    for _, s in ipairs(r.skills) do
+        if PetData.SPELLS[s[1]] then skills[#skills + 1] = s end
+    end
+    return skills
+end
+
 -- The zone you are standing in: its rare tames first (gold), then the other beasts that teach a skill rank
 -- you can learn. A beast above your level is listed in red-orange with no route.
 local function BuildZone()
@@ -703,16 +712,15 @@ local function BuildZone()
             local tooHigh = (tonumber(tostring(r.level):match("^(%d+)")) or 0) > player
             local note
             if tooHigh then note = "Above your level, can't tame yet."
-            elseif e then note = nil
-            elseif #r.skills == 0 then note = "Teaches no special skill."
-            else note = "Nothing new for you to learn from it." end
+            elseif #r.skills == 0 then note = "Teaches no special skill." end
             if r.spots and r.spots >= 8 and not tooHigh then
                 note = (note and (note .. " ") or "") .. "It wanders; the route goes to the middle of its range."
             end
             BeastCard({
                 name = r.name, family = r.family, rare = r, tooHigh = tooHigh, note = note,
                 meta = "Level " .. r.level .. " " .. r.family .. (r.spots and r.spots >= 8 and "  -  wanders" or ""),
-                skills = e and e.skills or {},
+                -- every skill is shown (the card says which are already learned); Hunt only for a new one
+                skills = RareSkills(r), noHunt = not e, huntSkills = e and e.skills,
             })
         end
     end
@@ -731,14 +739,6 @@ end
 
 -- ── Rare Tames ───────────────────────────────────────────────────
 -- A rare as a card: name, level and place, a note, the skills it teaches as icons and Route / Stop route.
-local function RareSkills(r)
-    local skills = {}
-    for _, s in ipairs(r.skills) do
-        if PetData.SPELLS[s[1]] then skills[#skills + 1] = s end
-    end
-    return skills
-end
-
 local function RareCard(r)
     local note
     if #r.skills == 0 then note = "Teaches no special skill." end
