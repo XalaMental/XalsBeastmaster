@@ -1,0 +1,21 @@
+# Xal's Beastmaster - Changelog
+
+## 1.0.0 - December 7, 2026
+
+---
+
+I wanted something that would just tell me what my pet was missing and where to go to get it, instead of digging through websites every time I tamed something. Then it kept growing: rare tames, a shopping list, feeding, warnings, and a look of its own built around that beast collar. It's brand new and made for WoW: Forever, so if something doesn't behave, tell me and I'll sort it out. Thank you for being part of the Xal family.
+
+### 🆕 New
+- **My Pet:** what your pet has learned, what it is still missing, which of those you already know and which beasts teach the rest, plus a planner for your training points.
+- **Stable:** a card for every pet you've had out, with the skills it was saved with.
+- **This Zone and Everywhere:** the beasts that teach a skill you need, around you or anywhere in the world.
+- **Rare Tames and Special:** our own list of 74 rare tames with where they are and what they teach, and the special ones marked with a star.
+- **Shopping list:** pick the skills and beasts you're after and get told when one is near.
+- **Bestiary:** every beast we know, with its 3D model, what each family eats and can learn, and how many you've tamed.
+- **Hunting:** a Hunt button that targets, marks and pings the beast, with its spawn spots on your map and minimap. Routes use Shortest Path Forever.
+- **Pop-ups:** when you learn a pet skill, when a beast with a skill you need is nearby, and when a rare is close.
+- **Nameplate marker and zone icons:** see at a glance which beasts are worth taming.
+- **Pet care:** a tracker for loyalty, training points and ammo, a pet experience bar, a one-click Feed button, ammo restocking and warnings for the usual pet trouble.
+- **Combat helpers:** aspect and trap bars, hawk timers, Auto Shot and melee swing timers, a range marker and tracking that follows your target.
+- **Make it yours:** drag things where you want them or type exact X and Y positions, and switch off anything you don't want.
