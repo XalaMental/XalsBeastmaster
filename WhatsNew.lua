@@ -23,17 +23,19 @@ local Brand = setmetatable({
 -- ── Update this block every release to match CHANGELOG.md ──────
 -- (no "version" field here on purpose - see note above)
 W.WHATS_NEW = {
-    date = "December 7, 2026",
-    intro = "A hunter's companion for your pet: what it has learned, what it is missing, who teaches it, and where to find the rare tames.",
+    date = "December 16, 2026",
+    intro = "A tidier screen: your alerts now live in one column, and there are new bars to keep your buffs and aspects close.",
     sections = {
         { heading = "New", items = {
-            "My Pet and Stable: your pets' skills, what they are missing, and a training point planner.",
-            "This Zone, Everywhere, Rare Tames and Special: which beasts teach what, including our own list of 74 rare tames.",
-            "Shopping list and Bestiary: the skills and beasts you are after, and every beast we know with its model.",
-            "Hunt button, nameplate marker, zone icons and pop-ups, with routes through Shortest Path Forever.",
-            "A tracker, pet experience bar, Feed button, ammo restocking and pet warnings.",
-            "Aspect and trap bars, hawk and swing timers, a range marker and tracking that follows your target.",
-            "Drag things anywhere or type exact X and Y positions in the settings. Click the collar on your minimap to start.",
+            "The skill and rare icons sit in one column you can drag anywhere, and every pop-up slides out beside it.",
+            "A buff bar and a tracking bar, plus a pop-up when you have no aspect on or Trueshot Aura is off.",
+            "A small book by your pet's frame while it has a skill you have not learned.",
+            "Big red warnings that are easy to read, with no box and no flashing.",
+        } },
+        { heading = "Fixed", items = {
+            "The aspect and trap bars show up, and pressing your current aspect no longer switches it off.",
+            "The Hunt button stays up in combat and targets the beast when clicked.",
+            "Rare tames that teach a skill are listed with the other beasts in the zone too.",
         } },
     },
 }
