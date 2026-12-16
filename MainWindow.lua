@@ -652,6 +652,16 @@ local function BeastCard(opts)
     if speed then Under("Attack speed " .. speed, Brand.BODY_COLOR) end
     if Pet.NoFood(opts.family) then Under(NO_FOOD, TOO_HIGH, true) end
     if opts.note then Under(opts.note, Brand.DESC_COLOR, opts.wrapNote) end
+    -- a skill only one kind of pet can use says so, so nobody hunts it for a pet that cannot have it
+    local only, saidOnly = {}, {}
+    for _, s in ipairs(opts.skills) do
+        local who = Pet.OnlyFor(s[1])
+        if who and not saidOnly[s[1]] then
+            saidOnly[s[1]] = true
+            only[#only + 1] = s[1] .. " can only be used by " .. who
+        end
+    end
+    if #only > 0 then Under(table.concat(only, ". ") .. ".", Brand.DESC_COLOR, true) end
     -- ranks not worth a trip: you have that one, or a higher one
     local had = {}
     for _, s in ipairs(opts.skills) do
@@ -689,15 +699,15 @@ local function RareSkills(r)
     return skills
 end
 
--- The zone you are standing in: its rare tames first (gold), then the other beasts that teach a skill rank
--- you can learn. A beast above your level is listed in red-orange with no route.
+-- The zone you are standing in: its rare tames first (gold), then every beast that teaches a skill rank
+-- you can learn (a rare that teaches one is listed in both places). A beast above your level is listed in red-orange with no route.
 local function BuildZone()
     if not Fold("zone:" .. GetZoneText(), GetZoneText(), 0) then return end
     local skillBy = {}
     local beasts = {}
     for _, e in ipairs(ZoneAlerts.SkillEntries()) do
         skillBy[e.beast] = e
-        if not Rares.BY_NAME[e.beast] then beasts[#beasts + 1] = e end
+        beasts[#beasts + 1] = e
     end
     local rares = ZoneAlerts.RareEntries()
     if #rares == 0 and #beasts == 0 then
@@ -706,7 +716,7 @@ local function BuildZone()
     end
     local player = UnitLevel("player") or 1
 
-    if #rares > 0 and Fold("zone-rare", "Rare tames", 14) then
+    if #rares > 0 and Fold("zone-rare", "Rare tames", 14, false) then
         for _, r in ipairs(rares) do
             local e = skillBy[r.name]
             local tooHigh = (tonumber(tostring(r.level):match("^(%d+)")) or 0) > player
