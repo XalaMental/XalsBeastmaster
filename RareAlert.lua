@@ -6,16 +6,9 @@
 
 local addonName, addonTable = ...
 local RareAlert = addonTable.RareAlert
-local Art = addonTable.MenuArt
--- the leather look's own colors, whatever skin is picked
-local Brand = setmetatable({
-    TEXT_COLOR = Art.COLOR.ivory, BODY_COLOR = Art.COLOR.text,
-    DESC_COLOR = Art.COLOR.desc, HEADER_COLOR = Art.COLOR.blue, GOLD = Art.COLOR.text,
-}, { __index = addonTable.BrandStyle })
 
 local SAME_RARE_GAP = 600   -- seconds before the same rare can pop up again
 local SHOW_FOR = 15
-local WIDTH = 320
 
 local popup
 local hideAt = 0
@@ -24,41 +17,14 @@ local last = {}
 local function DB() return addonTable.Engine.GetDB() end
 
 local function Build()
-    local f = CreateFrame("Frame", "XalsBeastmasterRareAlert", UIParent)
-    f:SetSize(WIDTH, 120)
-    f:SetFrameStrata("DIALOG")
-    addonTable.MapLayer.Add(f)
-    f:SetToplevel(true)
-    f:EnableMouse(true)
-    addonTable.LearnAlert.MakeDraggable(f, "rareAlertPos")
-    addonTable.LearnAlert.Register(f, "rareAlertPos")
-    Art.Panel(f, 32)
-
-    f.eyebrow = Brand.FS(f, "A RARE TAME IS NEARBY", Brand.BODY_FONT_PATH_SEMIBOLD, 11, nil,
-        Brand.HEADER_COLOR[1], Brand.HEADER_COLOR[2], Brand.HEADER_COLOR[3])
-    f.eyebrow:SetPoint("TOP", f, "TOP", 0, -13)
-
-    f.title = Brand.FS(f, "", Brand.TITLE_FONT_PATH, 19, nil,
-        Brand.TEXT_COLOR[1], Brand.TEXT_COLOR[2], Brand.TEXT_COLOR[3])
-    f.title:SetPoint("TOP", f.eyebrow, "BOTTOM", 0, -6)
-    f.title:SetWidth(WIDTH - 36)
-    f.title:SetWordWrap(true)
-
-    f.sub = Brand.FS(f, "", Brand.BODY_FONT_PATH, 12, nil,
-        Brand.DESC_COLOR[1], Brand.DESC_COLOR[2], Brand.DESC_COLOR[3])
-    f.sub:SetPoint("TOP", f.title, "BOTTOM", 0, -4)
-    f.sub:SetWidth(WIDTH - 36)
-    f.sub:SetWordWrap(true)
-
-    local skip = Art.Button(f, "Not interested", 130, function()
-        DB().rareIgnore = DB().rareIgnore or {}
-        DB().rareIgnore[f.rare] = true
-        f:Hide()
-    end)
-    skip:SetPoint("TOP", f.sub, "BOTTOM", 0, -10)
+    local f = addonTable.LearnAlert.BuildCard("XalsBeastmasterRareAlert")
+    f.eyebrow:SetText("A RARE TAME IS NEARBY")
+    f.icon:SetTexture("Interface\\AddOns\\XalsBeastmaster\\Textures\\ZoneAlerts\\RareAlert.png")
 
     f:SetScript("OnUpdate", function(self)
         if addonTable.LearnAlert.DragTick(self) then hideAt = GetTime() + 3 self:SetAlpha(1) return end
+        -- it waits while your mouse is on it, so its link can be clicked
+        if self:IsMouseOver() then hideAt = math.max(hideAt, GetTime() + 2) self:SetAlpha(1) end
         local left = hideAt - GetTime()
         if left <= 0 then
             self:Hide()
@@ -79,11 +45,21 @@ local function Show(rare)
     local line = "Level " .. rare.level .. " " .. rare.family
     if #parts > 0 then line = line .. "\nTeaches " .. table.concat(parts, ", ") end
     popup.sub:SetText(line)
-    popup:SetHeight(14 + popup.eyebrow:GetStringHeight() + 6 + popup.title:GetStringHeight() + 4
-        + popup.sub:GetStringHeight() + 10 + 28 + 16)
+    local LearnAlert = addonTable.LearnAlert
+    LearnAlert.HideLinks(popup)
+    LearnAlert.Link(popup, 1, "Not interested in this one", function()
+        DB().rareIgnore = DB().rareIgnore or {}
+        DB().rareIgnore[popup.rare] = true
+        popup:Hide()
+    end)
+    popup.linkCount = 1
     hideAt = GetTime() + SHOW_FOR
     popup:SetAlpha(1)
     popup:Show()
+    LearnAlert.FitCard(popup)
+    C_Timer.After(0, function()
+        if popup and popup:IsShown() then LearnAlert.FitCard(popup) end
+    end)
     if DB().soundRare and SOUNDKIT and SOUNDKIT.RAID_WARNING then
         PlaySound(SOUNDKIT.RAID_WARNING, "Master")
     end
