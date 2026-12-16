@@ -4,7 +4,8 @@
 --
 -- Targeting is protected, so the icon is a secure button that runs a macro ("/cleartarget", "/targetexact <name>",
 -- "/tm 8"), the same way other installed Forever add-ons do it (ForeverDungeonJournal, OneForAll). A secure button
--- cannot be set up, shown or hidden in a fight, so it is hidden as a fight starts and put back after it.
+-- cannot be set up, shown or hidden in a fight, so it simply stays up through a fight (it works in combat); if the
+-- hunt ends mid-fight it is made invisible and really hidden after.
 -- The ping is SOUNDKIT.MAP_PING, also used by installed add-ons.
 --
 -- The hunt ends by itself when you learn the skill, when your pet already has it, or when you change zone.
@@ -39,7 +40,9 @@ local function Build()
     f:SetMovable(true)
     f:EnableMouse(true)
     f:RegisterForDrag("LeftButton")
-    f:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+    -- the game runs a secure button on key-down or key-up depending on the player's "ActionButtonUseKeyDown"
+    -- setting, so it must listen for both (listening for the release only did nothing for players on key-down)
+    f:RegisterForClicks("LeftButtonDown", "LeftButtonUp", "RightButtonDown", "RightButtonUp")
     f:SetAttribute("type1", "macro")
     -- right click runs nothing in the game; PostClick ends the hunt
     f:SetAttribute("type2", "macro")
@@ -84,7 +87,9 @@ local function Build()
     end)
 
     -- the secure macro runs first; then, once the target has changed, the ping
-    f:SetScript("PostClick", function(_, button)
+    f:SetScript("PostClick", function(_, button, down)
+        -- one click arrives twice (press and release); only the one the game acts on counts
+        if (down and true or false) ~= (GetCVar("ActionButtonUseKeyDown") == "1") then return end
         if button == "RightButton" then
             Hunt.Stop()
             return
@@ -119,11 +124,18 @@ end
 
 -- Puts the icon on screen (or takes it away) to match the hunt. Not possible in a fight: it waits.
 local function Apply()
-    if InCombatLockdown() then pendingApply = true return end
+    if InCombatLockdown() then
+        -- the icon stays up in a fight so you can still target the beast; if the hunt ends now, it is only
+        -- made invisible and is really taken away once the fight is over
+        pendingApply = true
+        if btn and not current then btn:SetAlpha(0) end
+        return
+    end
     pendingApply = false
     if current then
         local f = Build()
         f:SetAttribute("macrotext1", "/cleartarget\n/targetexact " .. current.name .. "\n/tm " .. MARK)
+        f:SetAlpha(1)
         f:Show()
     elseif btn then
         btn:Hide()
@@ -210,14 +222,10 @@ function Hunt:Init()
     events:RegisterEvent("ZONE_CHANGED_NEW_AREA")
     events:RegisterEvent("SPELLS_CHANGED")
     events:RegisterEvent("UNIT_PET")
-    events:RegisterEvent("PLAYER_REGEN_DISABLED")
     events:RegisterEvent("PLAYER_REGEN_ENABLED")
     events:SetScript("OnEvent", function(_, event, unit)
         if event == "ZONE_CHANGED_NEW_AREA" then
             Hunt.Stop()
-        elseif event == "PLAYER_REGEN_DISABLED" then
-            -- a secure button can still be hidden just as the fight starts
-            if btn and btn:IsShown() then btn:Hide() pendingApply = true end
         elseif event == "PLAYER_REGEN_ENABLED" then
             if pendingApply then Apply() end
         elseif event == "UNIT_PET" then
