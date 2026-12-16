@@ -36,79 +36,149 @@ local function Parse(what)
     return spellID, name, rank
 end
 
--- ── Dragging (shared by every pop-up) ────────────────────────────
--- Hold the mouse on a pop-up and drag it anywhere; the spot is saved under db[key]. A click that did not move
--- it still closes it.
-local DEFAULT_POS = {
-    learnAlertPos = { "TOP", 0, -150 },
-    nearAlertPos = { "TOP", 0, -240 },
-    rareAlertPos = { "TOP", 0, -350 },
-}
+-- ── The stack (shared by every pop-up) ───────────────────────────
+-- Pop-ups slide out to the right of the alert icons (ZoneAlerts.Column) and stack downward, the one that
+-- appeared first on top. They are not dragged: drag the icons and the pop-ups follow. A click closes one.
+local stacked = {}      -- every pop-up built so far
+local shownCount = 0
 
-local function PlaceDefault(f, key)
-    local d = DEFAULT_POS[key]
-    f:ClearAllPoints()
-    f:SetPoint(d[1], UIParent, d[1], d[2], d[3])
-end
-
-function LearnAlert.MakeDraggable(f, key)
-    f:SetMovable(true)
+function LearnAlert.MakeStacked(f)
     f:SetClampedToScreen(true)
-    local pos = addonTable.Engine.GetDB()[key]
-    if pos and pos.point then
-        f:ClearAllPoints()
-        f:SetPoint(pos.point, UIParent, pos.relPoint, pos.x, pos.y)
-    else
-        PlaceDefault(f, key)
-    end
-    f.posKey = key
-    addonTable.Positions.Add(key, f)
-    -- The game's own drag event did not fire on these pop-ups, so the drag is followed by hand: the press is
-    -- noted, and DragTick (called from the pop-up's OnUpdate) starts the move once the mouse has gone a few
-    -- pixels and finishes it when the button is let go. A release without a move is a click and closes it.
+    stacked[#stacked + 1] = f
+    f:HookScript("OnShow", function(self)
+        shownCount = shownCount + 1
+        self.order = shownCount
+    end)
+    f:HookScript("OnHide", function(self) self.stackY = nil end)
     f:SetScript("OnMouseDown", function(self, button)
-        if button == "LeftButton" then
-            self.pressX, self.pressY = GetCursorPosition()
-        end
+        if button == "LeftButton" then self.pressed = true end
     end)
 end
 
--- Call at the top of a pop-up's OnUpdate. Returns true while it is being dragged.
+-- Call at the top of a pop-up's OnUpdate. A release after a press on it closes it; it never moves.
 function LearnAlert.DragTick(self)
-    if not self.pressX then return false end
-    if not IsMouseButtonDown("LeftButton") then
-        local wasDragging = self.dragging
-        self.pressX, self.pressY = nil, nil
-        if wasDragging then
-            self:StopMovingOrSizing()
-            self.dragging = false
-            local point, _, relPoint, x, y = self:GetPoint()
-            addonTable.Engine.GetDB()[self.posKey] = { point = point, relPoint = relPoint, x = x, y = y }
-        else
-            self:Hide()
-        end
-        return false
+    if self.pressed and not IsMouseButtonDown("LeftButton") then
+        self.pressed = nil
+        self:Hide()
     end
-    if not self.dragging then
-        local x, y = GetCursorPosition()
-        if math.abs(x - self.pressX) + math.abs(y - self.pressY) > 6 then
-            self.dragging = true
-            self:StartMoving()
-        end
-    end
-    return self.dragging == true
+    return false
 end
 
-local active = {}   -- pop-ups built so far, so a reset can move them at once
+local stacker = CreateFrame("Frame")
+stacker:SetScript("OnUpdate", function()
+    local list = {}
+    for _, f in ipairs(stacked) do
+        if f:IsShown() then list[#list + 1] = f end
+    end
+    if #list == 0 then return end
+    table.sort(list, function(a, b) return (a.order or 0) < (b.order or 0) end)
+    local column = addonTable.ZoneAlerts.Column()
+    local y = 0
+    for _, f in ipairs(list) do
+        if f.stackY ~= y or f.stackColumn ~= column then
+            f:ClearAllPoints()
+            f:SetPoint("TOPLEFT", column, "TOPRIGHT", 10, -y)
+            f.stackY, f.stackColumn = y, column
+        end
+        y = y + f:GetHeight() + 8
+    end
+end)
 
-function LearnAlert.ResetPositions()
-    local db = addonTable.Engine.GetDB()
-    db.learnAlertPos, db.nearAlertPos, db.rareAlertPos = nil, nil, nil
-    for key, f in pairs(active) do PlaceDefault(f, key) end
+-- ── The card (shared by every pop-up) ────────────────────────────
+-- A low rounded leather card: a round chip with the picture on the left, then a small heading, the name and a line
+-- of words, with links under them and a close x (see the alert-strip mockup).
+local TEX = "Interface\\AddOns\\XalsBeastmaster\\Textures\\"
+local CARD_W = 330
+local TEXT_X = 56
+local OK = { 0.56, 0.84, 0.58 }      -- green for good news
+
+function LearnAlert.BuildCard(frameName)
+    local f = CreateFrame("Frame", frameName, UIParent)
+    f:SetSize(CARD_W, 56)
+    f:SetFrameStrata("DIALOG")
+    addonTable.MapLayer.Add(f)
+    f:SetToplevel(true)
+    f:EnableMouse(true)
+    LearnAlert.MakeStacked(f)
+    Art.Rounded(f)
+
+    f.chip = f:CreateTexture(nil, "BACKGROUND", nil, 1)
+    f.chip:SetSize(36, 36)
+    f.chip:SetPoint("TOPLEFT", f, "TOPLEFT", 10, -10)
+    f.chip:SetTexture(TEX .. "AlertChip")
+    f.icon = f:CreateTexture(nil, "ARTWORK")
+    f.icon:SetPoint("TOPLEFT", f.chip, "TOPLEFT", 6, -6)
+    f.icon:SetPoint("BOTTOMRIGHT", f.chip, "BOTTOMRIGHT", -6, 6)
+
+    local width = CARD_W - TEXT_X - 26
+    f.eyebrow = Brand.FS(f, "", Brand.BODY_FONT_PATH_SEMIBOLD, 10, nil,
+        Brand.HEADER_COLOR[1], Brand.HEADER_COLOR[2], Brand.HEADER_COLOR[3])
+    f.eyebrow:SetPoint("TOPLEFT", f, "TOPLEFT", TEXT_X, -9)
+    f.eyebrow:SetWidth(width)
+    f.eyebrow:SetJustifyH("LEFT")
+
+    f.title = Brand.FS(f, "", Brand.TITLE_FONT_PATH, 15, nil,
+        Brand.TEXT_COLOR[1], Brand.TEXT_COLOR[2], Brand.TEXT_COLOR[3])
+    f.title:SetPoint("TOPLEFT", f.eyebrow, "BOTTOMLEFT", 0, -3)
+    f.title:SetWidth(width)
+    f.title:SetJustifyH("LEFT")
+    f.title:SetWordWrap(true)
+
+    f.sub = Brand.FS(f, "", Brand.BODY_FONT_PATH, 12, nil,
+        Brand.DESC_COLOR[1], Brand.DESC_COLOR[2], Brand.DESC_COLOR[3])
+    f.sub:SetPoint("TOPLEFT", f.title, "BOTTOMLEFT", 0, -2)
+    f.sub:SetWidth(width)
+    f.sub:SetJustifyH("LEFT")
+    f.sub:SetWordWrap(true)
+
+    f.skips, f.linkCount = {}, 0
+    local close = Art.CloseButton(f, function() f:Hide() end, 16)
+    close:SetPoint("TOPRIGHT", f, "TOPRIGHT", -7, -6)
+    return f
 end
 
-function LearnAlert.Register(f, key)
-    active[key] = f
+-- Green heading and chip for good news, blue for the rest.
+function LearnAlert.SetTrim(f, green)
+    local c = green and OK or Brand.HEADER_COLOR
+    f.eyebrow:SetTextColor(c[1], c[2], c[3])
+    f.chip:SetTexture(TEX .. (green and "AlertChipGreen" or "AlertChip"))
+end
+
+-- Link number i under the words (made the first time it is asked for); the caller sets card.linkCount.
+function LearnAlert.Link(f, i, text, onClick)
+    local link = f.skips[i]
+    if not link then
+        link = Art.TextLink(f, " ", function() end, 12)
+        f.skips[i] = link
+    end
+    link.label:SetText(text)
+    link.label:SetWordWrap(true)
+    link.label:SetJustifyH("LEFT")
+    link:SetScript("OnClick", onClick)
+    link:Show()
+end
+
+function LearnAlert.HideLinks(f)
+    for _, link in ipairs(f.skips) do link:Hide() end
+    f.linkCount = 0
+end
+
+-- Sizes the card to its words and the links under them.
+function LearnAlert.FitCard(f)
+    local y = 9 + math.ceil(f.eyebrow:GetStringHeight()) + 3 + math.ceil(f.title:GetStringHeight())
+    local subH = math.ceil(f.sub:GetStringHeight())
+    if subH > 0 then y = y + 2 + subH end
+    for i = 1, f.linkCount do
+        local link = f.skips[i]
+        link.label:SetWidth(CARD_W - TEXT_X - 14)
+        local h = math.ceil(link.label:GetStringHeight()) + 6
+        link:SetSize(CARD_W - TEXT_X - 10, h)
+        link:ClearAllPoints()
+        if i == 1 then y = y + 4 end
+        link:SetPoint("TOPLEFT", f, "TOPLEFT", TEXT_X - 4, -y)
+        y = y + h
+    end
+    f:SetHeight(math.max(56, y + 11))
 end
 
 -- ── The pop-up ───────────────────────────────────────────────────
@@ -116,28 +186,10 @@ local popup
 local hideAt = 0
 
 local function Build()
-    local f = CreateFrame("Frame", "XalsBeastmasterLearnAlert", UIParent)
-    f:SetSize(320, 86)
-    f:SetFrameStrata("DIALOG")
-    addonTable.MapLayer.Add(f)
-    f:SetToplevel(true)
-    f:EnableMouse(true)
-    LearnAlert.MakeDraggable(f, "learnAlertPos")
-    LearnAlert.Register(f, "learnAlertPos")
-
-    Art.Panel(f, 30)
-
-    f.eyebrow = Brand.FS(f, "PET SKILL LEARNED", Brand.BODY_FONT_PATH_SEMIBOLD, 11, nil,
-        Brand.HEADER_COLOR[1], Brand.HEADER_COLOR[2], Brand.HEADER_COLOR[3])
-    f.eyebrow:SetPoint("TOP", f, "TOP", 0, -12)
-
-    f.title = Brand.FS(f, "", Brand.TITLE_FONT_PATH, 20, nil,
-        Brand.TEXT_COLOR[1], Brand.TEXT_COLOR[2], Brand.TEXT_COLOR[3])
-    f.title:SetPoint("TOP", f.eyebrow, "BOTTOM", 0, -6)
-
-    f.sub = Brand.FS(f, "", Brand.BODY_FONT_PATH, 12, nil,
-        Brand.DESC_COLOR[1], Brand.DESC_COLOR[2], Brand.DESC_COLOR[3])
-    f.sub:SetPoint("TOP", f.title, "BOTTOM", 0, -4)
+    local f = LearnAlert.BuildCard("XalsBeastmasterLearnAlert")
+    f.eyebrow:SetText("PET SKILL LEARNED")
+    LearnAlert.SetTrim(f, true)
+    f.icon:SetTexture("Interface\\RaidFrame\\ReadyCheck-Ready")
 
     f:SetScript("OnUpdate", function(self)
         if LearnAlert.DragTick(self) then hideAt = GetTime() + 3 self:SetAlpha(1) return end
@@ -156,6 +208,7 @@ function LearnAlert.Show(name, rank)
     popup = popup or Build()
     popup.title:SetText(name)
     popup.sub:SetText(rank and ("Rank " .. rank) or "")
+    LearnAlert.FitCard(popup)
     popup:SetAlpha(1)
     hideAt = GetTime() + 6
     popup:Show()
@@ -185,6 +238,7 @@ function LearnAlert.OnSystemMessage(msg)
                 if key ~= lastKey or GetTime() - lastAt > 3 then
                     lastKey, lastAt = key, GetTime()
                     LearnAlert.Show(name, rank)
+                    addonTable.PetBook.Learned()
                     -- once the game has updated the training book, see whether this pet has anything left
                     C_Timer.After(1.5, function() addonTable.NearAlert.CheckDone() end)
                 end
