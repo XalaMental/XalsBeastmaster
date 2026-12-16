@@ -493,7 +493,7 @@ local function BuildPopups(parent)
         function() return db.learnAlert ~= false end,
         function(on) db.learnAlert = on and true or false end)
     CardLink(alert, "Show a sample pop-up", function() addonTable.LearnAlert.Test() end)
-    CardPosition(alert, "Pet skill pop-up position", "learnAlertPos")
+    CardDesc(alert, "Every pop-up slides out to the right of the skill and rare icons and stacks downward. Drag the icons to move them all together; the position is on the Zone alerts page.", 10)
 
     local near = NewCard(parent, "Nearby skill pop-up")
     CardToggle(near, "Pop up when a beast with a skill I need is nearby",
@@ -502,8 +502,13 @@ local function BuildPopups(parent)
         function() return db.nearAlert ~= false end,
         function(on) db.nearAlert = on and true or false end)
     CardLink(near, "Show a sample pop-up", function() addonTable.NearAlert.Test() end)
-    CardPosition(near, "Nearby skill pop-up position", "nearAlertPos")
-    CardLink(near, "Reset the pop-up positions (they can be dragged anywhere)", function() addonTable.LearnAlert.ResetPositions() end)
+
+    local book = NewCard(parent, "Book on the pet frame")
+    CardToggle(book, "Show a small book on my pet's frame while it has a skill I have not learned",
+        "A little book sits beside your pet's unit frame (EllesmereUI's, or the stock one) as long as your pet has a skill rank you still need to learn. It goes away once you learn it. Hover it to see which skills.",
+        nil,
+        function() return db.petBook ~= false end,
+        function(on) db.petBook = on and true or false; addonTable.PetBook.Update() end)
 
     local skip = NewCard(parent, "Ignored skills")
     local ignored = addonTable.Pet.IgnoredList()
@@ -525,7 +530,6 @@ local function BuildPopups(parent)
         function(on) db.rareAlert = on and true or false end)
     CardLink(rare, "Show a sample pop-up", function() addonTable.RareAlert.Test() end)
     CardLink(rare, "Show every rare again", function() addonTable.RareAlert.ForgetIgnored() end)
-    CardPosition(rare, "Rare tame pop-up position", "rareAlertPos")
 end
 
 -- ── Hunt ─────────────────────────────────────────────────────────
@@ -549,7 +553,7 @@ local function BuildZoneAlerts(parent)
     local function IconCards(key, title, what)
         local box = NewCard(parent, title)
         CardToggle(box, "Show the " .. what .. " icon",
-            "A floating icon you can drag anywhere. It is only on screen while the zone you are in has something for it. Hover it to see what, right-click it to open the list.",
+            "A round icon in the alert column. Its number and glow show while the zone you are in has something for it. Hover it to see what, right-click it to open the list.",
             nil,
             function() return addonTable.ZoneAlerts:IsShown(key) end,
             function(on) addonTable.ZoneAlerts:SetShown(key, on) end)
@@ -559,11 +563,14 @@ local function BuildZoneAlerts(parent)
                 db[key .. "IconScale"] = v
                 addonTable.ZoneAlerts:ApplyScale(key)
             end)
-        CardPosition(box, "Position", key .. "IconPos")
-        CardLink(box, "Reset the icon's position", function() addonTable.ZoneAlerts:ResetPosition(key) end)
     end
     IconCards("skill", "Skill alert icon", "skill alert")
     IconCards("rare", "Rare tame alert icon", "rare tame alert")
+
+    local column = NewCard(parent, "Alert column")
+    CardDesc(column, "The skill and rare icons sit in one column, and every pop-up slides out to its right. Drag either icon to move the whole column and the pop-ups follow.", 10)
+    CardPosition(column, "Position", "alertColPos")
+    CardLink(column, "Reset the column's position", function() addonTable.ZoneAlerts:ResetPosition() end)
 end
 
 -- A switch for a setting that is on unless turned off (or, with off = true, off unless turned on).
@@ -616,7 +623,7 @@ end
 -- ── Warnings ─────────────────────────────────────────────────────
 local function BuildWarnings(parent)
     local pet = NewCard(parent, "Pet warnings")
-    CardDesc(pet, "A flashing box you can drag. Click it to put it away until the trouble is over.", 10)
+    CardDesc(pet, "Big red letters you can drag. Click them to put them away until the trouble is over.", 10)
     Switch(pet, "No pet out", "Not while you are mounted or resting.", "warnNoPet")
     Switch(pet, "Pet dead", "Your pet needs reviving.", "warnDead")
     Switch(pet, "Pet low on health", "Below about a third.", "warnHealth")
@@ -724,25 +731,37 @@ end
 
 -- ── Bars ─────────────────────────────────────────────────────────
 local function BuildBarSettings(parent)
-    local function Rebuild(card, label, description, key)
-        local db = GetDB()
-        CardToggle(card, label, description, nil,
-            function() return db[key] ~= false end,
-            function(on)
-                db[key] = on and true or false
-                addonTable.Bars.Update()
-            end)
+    local db = GetDB()
+    local function Whole(v) return tostring(math.floor(v + 0.5)) end
+    -- One card per bar, each with its own settings. A bar with off = true stays off until you turn it on.
+    local function BarCard(title, key, label, description, off, hover)
+        local card = NewCard(parent, title)
+        Switch(card, label, description, key, off)
+        CardSlider(card, "Button size", 20, 64, 2, tonumber(db[key .. "Size"]) or 34, Whole,
+            function(v) db[key .. "Size"] = math.floor(v + 0.5) end)
+        CardSlider(card, "Space between buttons", 0, 20, 1, tonumber(db[key .. "Gap"]) or 4, Whole,
+            function(v) db[key .. "Gap"] = math.floor(v + 0.5) end)
+        Switch(card, "Stack the buttons up and down", "Lines the buttons up in a column instead of a row.", key .. "Vertical", true)
+        if hover then
+            Switch(card, "Only show when the mouse is over it", "The bar is invisible until you move the mouse where it sits. Its X and Y are below.", key .. "Hover", true)
+        end
+        CardPosition(card, title .. " position", key .. "Pos")
     end
-    local bars = NewCard(parent, "Aspect and trap bars")
-    Rebuild(bars, "Aspect bar", "A button for each aspect you know; the one you are in is lit. Drag a button to move the bar.", "aspectBar")
-    Rebuild(bars, "Trap bar", "A button for each trap you know.", "trapBar")
-    CardPosition(bars, "Aspect bar position", "aspectBarPos")
-    CardPosition(bars, "Trap bar position", "trapBarPos")
-    CardLink(bars, "Reset the bars' positions", function() addonTable.Bars.ResetPositions() end)
+    BarCard("Missing buff pop-up", "missingBuffs", "Show the missing buff pop-up",
+        "Appears out of a fight when you have no aspect on (your aspects to pick from) or Trueshot Aura is off. Click one to cast it. Right-click to hide it until your next fight.", false, false)
+    BarCard("Aspect bar", "aspectBar", "Show the aspect bar",
+        "A button for each aspect you know; the one you are in is lit. Drag a button to move the bar.", false, true)
+    BarCard("Trap bar", "trapBar", "Show the trap bar", "A button for each trap you know. Drag a button to move the bar.", false, true)
+    BarCard("Buff bar", "buffBar", "Show the buff bar",
+        "A button for each of Trueshot Aura, Rapid Fire and Bestial Wrath that you know; the ones that are on are lit.", true, true)
+    BarCard("Tracking bar", "trackBar", "Show the tracking bar",
+        "A button for each kind of tracking you know, like Track Beasts and Track Humanoids; the one that is on is lit.", true, true)
+    local reset = NewCard(parent, "Bar positions")
+    CardLink(reset, "Reset the bars' positions", function() addonTable.Bars.ResetPositions() end)
 
     local warn = NewCard(parent, "Aspect warnings")
-    Switch(warn, "No aspect", "A flashing warning when you have no aspect on.", "warnAspect")
-    Switch(warn, "Cheetah in a fight", "A flashing warning if you are fighting in Cheetah or the Pack.", "warnCheetah")
+    Switch(warn, "No aspect", "A warning when you have no aspect on.", "warnAspect")
+    Switch(warn, "Cheetah in a fight", "A warning if you are fighting in Cheetah or the Pack.", "warnCheetah")
 
     local hawk = NewCard(parent, "Summon Hawk")
     Switch(hawk, "Hawk timers", "A small timer for each of your summoned hawks.", "hawkTimers")
@@ -781,7 +800,13 @@ local function BuildMinimap(parent)
 end
 
 -- ── Data ─────────────────────────────────────────────────────────
-local SETTING_KEYS = { "whatsNew", "learnAlert", "nearAlert", "huntIconPos", "nearAlertPos", "learnAlertPos", "windowScale", "nameplates", "skillIconHide", "skillIconScale", "skillIconPos", "rareIconHide", "rareIconScale", "rareIconPos", "tracker", "trackerPos", "petXP", "warnNoPet", "warnDead", "warnHealth", "warnPassive", "warnGrowl", "warnHungry", "warnAmmo", "ammoLow", "warnThreat", "warnPos", "soundWarn", "soundThreat", "shopAlert", "shopZone", "trackerAlways", "beastTip", "petTip", "huntDots", "feedButton", "feedPos", "neverFeed", "ammoRestock", "aspectBar", "trapBar", "aspectBarPos", "trapBarPos", "warnAspect", "warnCheetah", "hawkTimers", "hawkPos", "swingTimers", "swingPos", "rangeMarker", "rangePos", "autoTrack", "rareAlert", "rareAlertPos", "rareIgnore", "soundRare", "petXPPos", "petXPWidth", "petXPHeight", "petXPScale", "petXPText", "petXPLabel", "petXPNumbers", "petXPPercent", "petXPColor", "ignoredSkills" }
+local SETTING_KEYS = { "whatsNew", "learnAlert", "nearAlert", "petBook", "huntIconPos", "alertColPos", "windowScale", "nameplates", "skillIconHide", "skillIconScale", "rareIconHide", "rareIconScale", "tracker", "trackerPos", "petXP", "warnNoPet", "warnDead", "warnHealth", "warnPassive", "warnGrowl", "warnHungry", "warnAmmo", "ammoLow", "warnThreat", "warnPos", "soundWarn", "soundThreat", "shopAlert", "shopZone", "trackerAlways", "beastTip", "petTip", "huntDots", "feedButton", "feedPos", "neverFeed", "ammoRestock", "aspectBar", "trapBar", "aspectBarPos", "trapBarPos", "warnAspect", "warnCheetah", "hawkTimers", "hawkPos", "swingTimers", "swingPos", "rangeMarker", "rangePos", "autoTrack", "rareAlert", "rareIgnore", "soundRare", "petXPPos", "petXPWidth", "petXPHeight", "petXPScale", "petXPText", "petXPLabel", "petXPNumbers", "petXPPercent", "petXPColor", "ignoredSkills" }
+
+for _, bar in ipairs({ "aspectBar", "trapBar", "buffBar", "trackBar", "missingBuffs" }) do
+    for _, suffix in ipairs({ "", "Size", "Gap", "Vertical", "Hover", "Pos" }) do
+        SETTING_KEYS[#SETTING_KEYS + 1] = bar .. suffix
+    end
+end
 
 local function BuildData(parent)
     local db = GetDB()
@@ -799,7 +824,7 @@ local SECTIONS = {
     ["Home"]           = { build = BuildHome, icon = "Icon_Home", words = "" },
     ["Tracker"]        = { build = BuildTracker, icon = "Icon_Tracker", words = "position x y center on-screen tracker loyalty training points ammo pet experience bar xp size width height text numbers percent color" },
     ["Food & ammo"]    = { build = BuildFeedSettings, icon = "Icon_Food_ammo", words = "position x y center feed button food never feed buy ammo vendor restock" },
-    ["Bars"]           = { build = BuildBarSettings, icon = "Icon_Bars", words = "position x y center aspect bar trap bar aspect warnings cheetah summon hawk timers" },
+    ["Bars"]           = { build = BuildBarSettings, icon = "Icon_Bars", words = "position x y center aspect bar trap bar buff bar tracking bar missing buff pop-up trueshot aura rapid fire bestial wrath track beasts humanoids size spacing vertical horizontal column row mouse over hide aspect warnings cheetah summon hawk timers" },
     ["Combat"]         = { build = BuildCombatSettings, icon = "Icon_Combat", words = "position x y center swing timers range marker tracking match my target" },
     ["Pop-ups"]        = { build = BuildPopups, icon = "Icon_Popups", words = "position x y center pet skill pop-up nearby skill ignored skills rare tame sample positions" },
     ["Warnings"]       = { build = BuildWarnings, icon = "Icon_Warnings", words = "position x y center pet warnings no pet dead health passive growl hungry unhappy ammo threat flash" },
