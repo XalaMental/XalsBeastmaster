@@ -52,6 +52,9 @@ function Engine:Init()
     -- The pop-ups for nearby beasts and for a skill your pet has that you still need to learn.
     addonTable.NearAlert:Init()
 
+    -- The small book on the pet's unit frame while it has a skill you have not learned.
+    addonTable.PetBook:Init()
+
     -- The Hunt icon (a beast to target, mark and ping), started from the This Zone list.
     addonTable.Hunt:Init()
     addonTable.StableLog:Init()
