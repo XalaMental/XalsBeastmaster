@@ -1,5 +1,6 @@
 -- Warnings.lua
--- Xal's Beastmaster - the warnings: a flashing box you can drag for pet and ammo trouble, and a quick double
+-- Xal's Beastmaster - the warnings: steady red raised letters over a soft red glow (no box, no flashing) that you
+-- can drag, for pet and ammo trouble, and a quick double
 -- flash of the screen edges when you are about to pull your target off your pet. Sounds are off unless turned
 -- on in the settings.
 --
@@ -10,8 +11,9 @@
 local addonName, addonTable = ...
 local Warnings = addonTable.Warnings
 local Brand = addonTable.BrandStyle
-local Art = addonTable.MenuArt
 
+local TITLE_SIZE = 30
+local DEPTH = 4                 -- how many dark copies sit under the letters to make them look raised
 local CALL_PET = 883        -- the hunter's Call Pet spell
 local LOW_HEALTH = 0.35
 local THREAT_AT = 90        -- percent of the way to pulling
@@ -46,21 +48,28 @@ end
 
 local function BuildBox()
     local f = CreateFrame("Frame", "XalsBeastmasterWarning", UIParent)
-    f:SetSize(340, 62)
+    f:SetSize(340, 72)
     f:SetFrameStrata("HIGH")
     addonTable.MapLayer.Add(f)
     f:SetMovable(true)
     f:SetClampedToScreen(true)
     f:EnableMouse(true)
-    local fill = f:CreateTexture(nil, "BACKGROUND")
-    fill:SetAllPoints()
-    fill:SetColorTexture(0.45, 0.05, 0.03, 0.96)
-    Art.Frame(f)
+    -- no box: a soft red glow behind big red letters that look raised (dark red copies stacked under them)
+    f.glow = f:CreateTexture(nil, "BACKGROUND")
+    f.glow:SetTexture("Interface\\AddOns\\XalsBeastmaster\\Textures\\RedGlow")
+    f.glow:SetPoint("CENTER", f, "CENTER", 0, 6)
+    f.glow:SetAlpha(0.85)
+    f.depth = {}
+    for i = DEPTH, 1, -1 do
+        local back = Brand.FS(f, "", Brand.TITLE_FONT_PATH, TITLE_SIZE, nil, 0.30 + 0.04 * (DEPTH - i), 0.02, 0.02)
+        back:SetPoint("TOP", f, "TOP", i * 0.8, -6 - i * 0.8)
+        f.depth[#f.depth + 1] = back
+    end
     addonTable.Positions.Add("warnPos", f)
-    f.title = Brand.FS(f, "", Brand.TITLE_FONT_PATH, 22, "OUTLINE", 1, 0.95, 0.82)
-    f.title:SetPoint("TOP", f, "TOP", 0, -10)
-    f.sub = Brand.FS(f, "", Brand.BODY_FONT_PATH, 12, nil, 1, 0.82, 0)
-    f.sub:SetPoint("BOTTOM", f, "BOTTOM", 0, 10)
+    f.title = Brand.FS(f, "", Brand.TITLE_FONT_PATH, TITLE_SIZE, "OUTLINE", 1, 0.22, 0.16)
+    f.title:SetPoint("TOP", f, "TOP", 0, -6)
+    f.sub = Brand.FS(f, "", Brand.BODY_FONT_PATH_SEMIBOLD or Brand.BODY_FONT_PATH, 13, "OUTLINE", 1, 0.88, 0.82)
+    f.sub:SetPoint("TOP", f, "TOP", 0, -(TITLE_SIZE + 12))
     -- drag to move; a click that does not move it puts this warning away until it is over
     f:SetScript("OnMouseDown", function(self, button)
         if button ~= "LeftButton" then return end
@@ -78,9 +87,6 @@ local function BuildBox()
         local point, _, relPoint, px, py = self:GetPoint()
         DB().warnPos = { point = point, relPoint = relPoint, x = px, y = py }
     end)
-    f:SetScript("OnUpdate", function(self)
-        self:SetAlpha(0.45 + 0.55 * math.abs(math.sin(GetTime() * 5)))
-    end)
     f:Hide()
     return f
 end
@@ -91,8 +97,11 @@ local function Show(key, title, sub)
         PlaceBox()
     end
     box.title:SetText(title)
+    for _, back in ipairs(box.depth) do back:SetText(title) end
     box.sub:SetText(sub)
-    box:SetWidth(math.max(340, box.title:GetStringWidth() + 40, box.sub:GetStringWidth() + 40))
+    local width = math.max(300, box.title:GetStringWidth() + 40, box.sub:GetStringWidth() + 40)
+    box:SetWidth(width)
+    box.glow:SetSize(width * 1.5, 150)
     if current ~= key then Sound("soundWarn") end
     current = key
     box:Show()
