@@ -19,8 +19,6 @@ local PetData = addonTable.PetData
 local SAME_BEAST_GAP = 300   -- seconds before the same beast can pop up again
 local ANY_GAP = 8            -- seconds between two pop-ups
 local SHOW_FOR = 7
-local POPUP_W = 360
-local TEXT_W = POPUP_W - 84 - 18   -- the text starts right of the icon and stops short of the border
 
 local popup
 local hideAt = 0
@@ -28,47 +26,8 @@ local seen = {}
 local lastAt = 0
 
 local function Build()
-    local f = CreateFrame("Frame", "XalsBeastmasterNearAlert", UIParent)
-    f:SetSize(POPUP_W, 84)
-    f:SetFrameStrata("DIALOG")
-    addonTable.MapLayer.Add(f)
-    f:SetToplevel(true)
-    f:EnableMouse(true)
-    addonTable.LearnAlert.MakeDraggable(f, "nearAlertPos")
-    addonTable.LearnAlert.Register(f, "nearAlertPos")
-
-    Art.Panel(f, 30)
-
-    -- the skill's own icon on the left
-    f.rim = f:CreateTexture(nil, "BACKGROUND")
-    f.rim:SetSize(48, 48)
-    f.rim:SetPoint("LEFT", f, "LEFT", 22, 0)
-    f.rim:SetColorTexture(Brand.HEADER_COLOR[1], Brand.HEADER_COLOR[2], Brand.HEADER_COLOR[3], 1)
-    f.icon = f:CreateTexture(nil, "ARTWORK")
-    f.icon:SetPoint("TOPLEFT", f.rim, "TOPLEFT", 2, -2)
-    f.icon:SetPoint("BOTTOMRIGHT", f.rim, "BOTTOMRIGHT", -2, 2)
-    f.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-
-    f.eyebrow = Brand.FS(f, "A SKILL YOU NEED IS NEARBY", Brand.BODY_FONT_PATH_SEMIBOLD, 11, nil,
-        Brand.HEADER_COLOR[1], Brand.HEADER_COLOR[2], Brand.HEADER_COLOR[3])
-    f.eyebrow:SetPoint("TOPLEFT", f, "TOPLEFT", 84, -12)
-    f.eyebrow:SetWidth(TEXT_W)
-    f.eyebrow:SetJustifyH("LEFT")
-
-    -- the title and the line under it wrap inside the box; the box grows to fit (see Show)
-    f.title = Brand.FS(f, "", Brand.TITLE_FONT_PATH, 20, nil,
-        Brand.TEXT_COLOR[1], Brand.TEXT_COLOR[2], Brand.TEXT_COLOR[3])
-    f.title:SetPoint("TOPLEFT", f.eyebrow, "BOTTOMLEFT", 0, -6)
-    f.title:SetWidth(TEXT_W)
-    f.title:SetJustifyH("LEFT")
-    f.title:SetWordWrap(true)
-
-    f.sub = Brand.FS(f, "", Brand.BODY_FONT_PATH, 12, nil,
-        Brand.DESC_COLOR[1], Brand.DESC_COLOR[2], Brand.DESC_COLOR[3])
-    f.sub:SetPoint("TOPLEFT", f.title, "BOTTOMLEFT", 0, -4)
-    f.sub:SetWidth(TEXT_W)
-    f.sub:SetJustifyH("LEFT")
-    f.sub:SetWordWrap(true)
+    local f = addonTable.LearnAlert.BuildCard("XalsBeastmasterNearAlert")
+    f.eyebrow:SetText("A SKILL YOU NEED IS NEARBY")
 
     f:SetScript("OnUpdate", function(self)
         if addonTable.LearnAlert.DragTick(self) then hideAt = GetTime() + 3 self:SetAlpha(1) return end
@@ -85,26 +44,21 @@ local function Build()
     return f
 end
 
-local OK = { 0.56, 0.84, 0.58 }   -- green for "nothing left to learn"
-
 -- art / green are for the "learned everything" pop-up: a given texture and green trim in place of a skill icon
 local function Show(name, skills, eyebrow, subText, art, green, ignorable)
     popup = popup or Build()
-    local trim = green and OK or Brand.HEADER_COLOR
+    local LearnAlert = addonTable.LearnAlert
     popup.eyebrow:SetText(eyebrow or "A SKILL YOU NEED IS NEARBY")
-    popup.eyebrow:SetTextColor(trim[1], trim[2], trim[3])
-    popup.rim:SetColorTexture(trim[1], trim[2], trim[3], 1)
+    LearnAlert.SetTrim(popup, green)
     local parts = {}
     for _, s in ipairs(skills) do parts[#parts + 1] = s[1] .. " " .. s[2] end
     local first = skills[1]
     local ids = first and PetData.SPELLS[first[1]] and PetData.SPELLS[first[1]][first[2]]
     local tex = art or (ids and C_Spell and C_Spell.GetSpellTexture and C_Spell.GetSpellTexture(ids.pet))
     popup.icon:SetTexture(tex or "Interface\\Icons\\Ability_Hunter_BeastCall")
+    if art then popup.icon:SetTexCoord(0, 1, 0, 1) else popup.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92) end
     popup.title:SetText(name)
     popup.sub:SetText(subText or ("Teaches " .. table.concat(parts, ", ")))
-    -- grow the box to hold the wrapped text, with room above and below
-    local need = 14 + popup.eyebrow:GetStringHeight() + 6 + popup.title:GetStringHeight()
-        + 4 + popup.sub:GetStringHeight() + 18
     -- one "stop telling me" line for each skill it names
     local names, listed = {}, {}
     for _, s in ipairs(ignorable and skills or {}) do
@@ -113,32 +67,22 @@ local function Show(name, skills, eyebrow, subText, art, green, ignorable)
             names[#names + 1] = s[1]
         end
     end
-    popup.skips = popup.skips or {}
-    for _, link in ipairs(popup.skips) do link:Hide() end
-    local above = popup.sub
+    LearnAlert.HideLinks(popup)
     for i, skill in ipairs(names) do
-        local link = popup.skips[i]
-        if not link then
-            link = Art.TextLink(popup, " ", function() end, 12)
-            popup.skips[i] = link
-        end
-        local label = "Stop telling me about " .. skill
-        link.label:SetText(label)
-        link:SetWidth(link.label:GetStringWidth() + 8)
-        link:SetScript("OnClick", function()
+        LearnAlert.Link(popup, i, "Stop telling me about " .. skill, function()
             if ignorable ~= "sample" then addonTable.Pet.SetIgnored(skill, true) end
             popup:Hide()
         end)
-        link:ClearAllPoints()
-        link:SetPoint("TOPLEFT", above, "BOTTOMLEFT", i == 1 and -4 or 0, i == 1 and -8 or -2)
-        link:Show()
-        above = link
     end
-    if #names > 0 then need = need + 8 + #names * 24 end
-    popup:SetHeight(math.max(84, need))
+    popup.linkCount = #names
     popup:SetAlpha(1)
     hideAt = GetTime() + SHOW_FOR
     popup:Show()
+    LearnAlert.FitCard(popup)
+    -- once more after the game has drawn it: wrapped text is not always measured right before that
+    C_Timer.After(0, function()
+        if popup and popup:IsShown() then LearnAlert.FitCard(popup) end
+    end)
 end
 
 -- The same pop-up with its own heading and words (the shopping list uses it).
@@ -180,6 +124,14 @@ function NearAlert.Notice(name, skills)
         end
     end
     local sub = "Teaches " .. table.concat(parts, ", ")
+    local said = {}
+    for _, s in ipairs(skills) do
+        local who = addonTable.Pet.OnlyFor(s[1])
+        if who and not said[s[1]] then
+            said[s[1]] = true
+            sub = sub .. "\n" .. s[1] .. " can only be used by " .. who
+        end
+    end
     if #steps > 0 then
         sub = sub .. "\n" .. table.concat(steps, "\n")
     end
