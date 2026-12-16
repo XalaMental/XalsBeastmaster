@@ -1,5 +1,24 @@
 # Xal's Beastmaster - Changelog
 
+## 1.1.0 - December 16, 2026
+
+---
+
+I've been out hunting with this thing, and the screen was getting busy: pop-ups landing all over the place, warnings flashing at me, and a bar or two that didn't show up when I needed it. So this one is about tidying up. Your alerts now live in one little column you can park wherever you like, everything slides out beside it, and your buffs and aspects are a click away, right before a fight or in the middle of one. I also fixed the things that were bugging me. Thank you for being part of the Xal family.
+
+### 🆕 New
+- **One alert column:** the skill and rare icons sit together on a leather bar, and every pop-up slides out beside it. Drag it anywhere.
+- **Buff and tracking bars:** plus a pop-up when you have no aspect on or Trueshot Aura is off.
+- **Pet frame book:** a small book while your pet has a skill you haven't learned.
+- **Easier warnings:** big red letters, no box, no flashing.
+- **One-family skills:** beasts and pop-ups now say when only one kind of pet can use a skill.
+
+### 🔧 Fixed
+- The aspect and trap bars show up, and pressing your current aspect no longer switches it off.
+- The Hunt button stays up in combat and targets the beast when you click it.
+- Rare tames that teach a skill are listed with the other beasts in the zone too.
+- The nearby skill pop-up keeps its words inside the border.
+
 ## 1.0.0 - December 7, 2026
 
 ---
