@@ -29,6 +29,7 @@ Rares.lua
 LearnAlert.lua
 NamePlates.lua
 NearAlert.lua
+PetBook.lua
 SpawnData.lua
 Spawns.lua
 Hunt.lua
