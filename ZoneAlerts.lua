@@ -1,6 +1,6 @@
 -- ZoneAlerts.lua
--- Xal's Beastmaster - two floating icons you can drag anywhere. Each is only on screen while the zone you are
--- standing in has something for it:
+-- Xal's Beastmaster - two icons in one column you can drag anywhere (the pop-ups slide out to its right). Each
+-- is always on screen; its number and gold ring show while the zone you are standing in has something for it:
 --   Skill alert  a beast that teaches a pet skill rank you can learn now (a number shows how many skills)
 --   Rare alert   a rare tame (a number shows how many)
 -- Hovering lists what is here. Right-click opens the main window on the matching page; so does any click on
@@ -15,9 +15,9 @@ local Brand = addonTable.BrandStyle
 local Pet = addonTable.Pet
 local Rares = addonTable.Rares
 
-local ICON_SIZE = 40
-local BADGE_RATIO = 22 / 64
-local DIR = "Interface\\AddOns\\XalsBeastmaster\\Textures\\ZoneAlerts\\"
+local ICON_SIZE = 42
+local TEX = "Interface\\AddOns\\XalsBeastmaster\\Textures\\"
+local DIR = TEX .. "ZoneAlerts\\"
 local GOLD = { 0.91, 0.78, 0.47 }
 
 -- ── What is in this zone ─────────────────────────────────────────
@@ -101,21 +101,79 @@ end
 local DEFS = {
     skill = {
         frameName = "XalsBeastmasterSkillAlert", art = DIR .. "SkillAlert.png",
-        pos = "skillIconPos", scale = "skillIconScale", hide = "skillIconHide",
-        default = { x = 250, y = 260 },
+        scale = "skillIconScale", hide = "skillIconHide",
     },
     rare = {
-        frameName = "XalsBeastmasterRareAlert", art = DIR .. "RareAlert.png",
-        pos = "rareIconPos", scale = "rareIconScale", hide = "rareIconHide",
-        default = { x = 250, y = 200 }, glow = GOLD,
+        frameName = "XalsBeastmasterRareIcon", art = DIR .. "RareAlert.png",
+        scale = "rareIconScale", hide = "rareIconHide",
     },
 }
+local ORDER = { "skill", "rare" }
+local ICON_GAP = 10
+local BAR_PAD = 8          -- leather showing around the icons
 local icons = {}
 
 local function DB() return addonTable.Engine.GetDB() end
 
-local function GlowColor(def)
-    return def.glow or addonTable.MenuArt.COLOR.blue
+-- ── The column ───────────────────────────────────────────────────
+-- Both icons sit in one column; dragging either moves the column, and every pop-up comes off its right side
+-- (see LearnAlert.lua). The column keeps one fixed size so its top never moves when an icon comes or goes.
+local column
+
+local function ColumnHeight()
+    local h = 0
+    for i, key in ipairs(ORDER) do
+        h = h + ICON_SIZE * (tonumber(DB()[DEFS[key].scale]) or 1) + (i > 1 and ICON_GAP or 0)
+    end
+    return h
+end
+
+local function PlaceColumn()
+    local pos = DB().alertColPos or DB().skillIconPos
+    column:ClearAllPoints()
+    if pos and pos.point then
+        column:SetPoint(pos.point, UIParent, pos.relPoint, pos.x, pos.y)
+    else
+        column:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 60, -280)
+    end
+end
+
+function ZoneAlerts.Column()
+    if column then return column end
+    column = CreateFrame("Frame", "XalsBeastmasterAlertColumn", UIParent)
+    column:SetSize(ICON_SIZE * 2, ICON_SIZE)
+    column:SetMovable(true)
+    column:SetClampedToScreen(true)
+    PlaceColumn()
+    addonTable.Positions.Add("alertColPos", column)
+    -- the bar behind the icons: leather with an iron edge, as tall as the icons that are showing
+    column.bar = CreateFrame("Frame", nil, column)
+    column.bar:SetPoint("TOPLEFT", column, "TOPLEFT", 0, 0)
+    column.bar:SetFrameLevel(column:GetFrameLevel())
+    addonTable.MenuArt.Rounded(column.bar)
+    addonTable.MapLayer.Add(column.bar)
+    column.bar:Hide()
+    return column
+end
+
+-- Sets each shown icon under the one above it, inside the bar.
+local function Layout()
+    local col = ZoneAlerts.Column()
+    local widest, y, any = ICON_SIZE, BAR_PAD, false
+    for _, key in ipairs(ORDER) do
+        local f = icons[key]
+        if f and f:IsShown() then
+            local scale = f:GetScale()
+            f:ClearAllPoints()
+            f:SetPoint("TOPLEFT", col, "TOPLEFT", BAR_PAD / scale, -y / scale)
+            y = y + ICON_SIZE * scale + ICON_GAP
+            widest = math.max(widest, ICON_SIZE * scale)
+            any = true
+        end
+    end
+    col.bar:SetSize(widest + BAR_PAD * 2, y - ICON_GAP + BAR_PAD)
+    col.bar:SetShown(any)
+    col:SetSize(widest + BAR_PAD * 2, ColumnHeight() + BAR_PAD * 2)
 end
 
 local function Tooltip(key, owner)
@@ -158,72 +216,45 @@ local function Build(key)
     local def = DEFS[key]
     local db = DB()
 
-    local f = CreateFrame("Button", def.frameName, UIParent)
+    local f = CreateFrame("Button", def.frameName, ZoneAlerts.Column())
     f:SetSize(ICON_SIZE, ICON_SIZE)
     f:SetFrameStrata("MEDIUM")
     addonTable.MapLayer.Add(f)
-    addonTable.Positions.Add(def.pos, f)
-    f:SetMovable(true)
     f:EnableMouse(true)
     f:RegisterForDrag("LeftButton")
     f:RegisterForClicks("LeftButtonUp", "RightButtonUp")
 
-    -- scale first, then position: offsets are in the frame's own scaled units
+    -- scale first, then position (see Layout): offsets are in the frame's own scaled units
     f:SetScale(db[def.scale] or 1.0)
-    local pos = db[def.pos]
-    if pos and pos.point then
-        f:SetPoint(pos.point, UIParent, pos.relPoint, pos.x, pos.y)
-    else
-        f:SetPoint("CENTER", UIParent, "CENTER", def.default.x, def.default.y)
-    end
 
-    -- a soft pulsing glow behind the art, additive so it reads as light
-    local gc = GlowColor(def)
-    local glow = f:CreateTexture(nil, "BACKGROUND")
-    glow:SetTexture("Interface\\Cooldown\\star4")
-    glow:SetBlendMode("ADD")
-    glow:SetSize(ICON_SIZE * 2.4, ICON_SIZE * 2.4)
-    glow:SetPoint("CENTER")
-    glow:SetVertexColor(gc[1], gc[2], gc[3])
-    f.glow = glow
-    local anim = glow:CreateAnimationGroup()
-    anim:SetLooping("BOUNCE")
-    local alpha = anim:CreateAnimation("Alpha")
-    alpha:SetFromAlpha(0.35)
-    alpha:SetToAlpha(0.85)
-    alpha:SetDuration(1.1)
-    alpha:SetSmoothing("IN_OUT")
-    f.glowAnim = anim
+    -- a round dark chip with a ring behind the art; the ring turns gold while the zone has something
+    f.chip = f:CreateTexture(nil, "BACKGROUND")
+    f.chip:SetAllPoints()
+    f.chip:SetTexture(TEX .. "AlertChip")
 
     local tex = f:CreateTexture(nil, "ARTWORK")
-    tex:SetAllPoints()
+    tex:SetPoint("TOPLEFT", f, "TOPLEFT", 4, -4)
+    tex:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -4, 4)
     tex:SetTexture(def.art)
 
-    -- the count badge: a round indicator with a thin dark ring behind it
-    local size = math.floor(ICON_SIZE * BADGE_RATIO + 0.5)
-    local ring = f:CreateTexture(nil, "OVERLAY", nil, 1)
-    ring:SetTexture("Interface\\COMMON\\Indicator-Gray")
-    ring:SetSize(size + 4, size + 4)
-    ring:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 4, -4)
-    ring:SetVertexColor(Brand.BG[1], Brand.BG[2], Brand.BG[3])
-    f.badgeRing = ring
-    local badge = f:CreateTexture(nil, "OVERLAY", nil, 2)
-    badge:SetTexture("Interface\\COMMON\\Indicator-Gray")
-    badge:SetSize(size, size)
-    badge:SetPoint("CENTER", ring, "CENTER", 0, 0)
-    badge:SetVertexColor(gc[1], gc[2], gc[3])
+    -- the count: a small dark round badge with a gold ring and gold number, bottom right
+    local badge = f:CreateTexture(nil, "OVERLAY", nil, 1)
+    badge:SetTexture(TEX .. "AlertBadge")
+    badge:SetSize(18, 18)
+    badge:SetPoint("CENTER", f, "BOTTOMRIGHT", -3, 3)
     f.badge = badge
-    -- white, outlined, bold: readable on any badge color
-    local text = Brand.FS(f, "", Brand.BODY_FONT_PATH_SEMIBOLD, 14, "OUTLINE", 1, 1, 1)
+    local text = Brand.FS(f, "", Brand.BODY_FONT_PATH_SEMIBOLD, 11, nil, 0.91, 0.78, 0.47)
     text:SetDrawLayer("OVERLAY", 7)
     text:SetPoint("CENTER", badge, "CENTER", 0, 0)
     f.badgeText = text
 
-    f:SetScript("OnDragStart", function(self) self:StartMoving() end)
-    f:SetScript("OnDragStop", function(self)
-        self:StopMovingOrSizing()
-        local point, _, relPoint, x, y = self:GetPoint()
-        DB()[def.pos] = { point = point, relPoint = relPoint, x = x, y = y }
+    -- dragging an icon moves the whole column
+    f:SetScript("OnDragStart", function() ZoneAlerts.Column():StartMoving() end)
+    f:SetScript("OnDragStop", function()
+        local col = ZoneAlerts.Column()
+        col:StopMovingOrSizing()
+        local point, _, relPoint, x, y = col:GetPoint()
+        DB().alertColPos = { point = point, relPoint = relPoint, x = x, y = y }
     end)
 
     f:SetScript("OnClick", function(_, button)
@@ -243,31 +274,35 @@ local function Enabled(key)
     return not DB()[DEFS[key].hide]
 end
 
+-- Both icons are always in the column (unless switched off in the settings). The count badge and the glow
+-- only show while the zone has something for that icon.
 local function UpdateOne(key)
-    local count
-    if Enabled(key) then
-        if key == "skill" then count = SkillCount(ZoneAlerts.AlertEntries())
-        else count = #ZoneAlerts.RareEntries() end
-    end
-    if not count or count == 0 then
+    if not Enabled(key) then
         if icons[key] then icons[key]:Hide() end
         return
     end
+    local count
+    if key == "skill" then count = SkillCount(ZoneAlerts.AlertEntries())
+    else count = #ZoneAlerts.RareEntries() end
     local f = Build(key)
-    f.badgeText:SetText(tostring(count))
     f:Show()
-    if not f.glowAnim:IsPlaying() then f.glowAnim:Play() end
+    local has = count > 0
+    f.badgeText:SetText(has and tostring(count) or "")
+    f.badge:SetShown(has)
+    f.chip:SetTexture(TEX .. (has and "AlertChipGold" or "AlertChip"))
 end
 
 function ZoneAlerts:Update()
     UpdateOne("skill")
     UpdateOne("rare")
+    Layout()
 end
 
 -- ── Settings hooks ───────────────────────────────────────────────
 function ZoneAlerts:SetShown(key, shown)
     DB()[DEFS[key].hide] = (not shown) or nil
     UpdateOne(key)
+    Layout()
 end
 
 function ZoneAlerts:IsShown(key)
@@ -276,25 +311,17 @@ end
 
 function ZoneAlerts:ApplyScale(key)
     if icons[key] then icons[key]:SetScale(DB()[DEFS[key].scale] or 1.0) end
+    Layout()
 end
 
-function ZoneAlerts:ResetPosition(key)
-    local def = DEFS[key]
-    DB()[def.pos] = nil
-    if icons[key] then
-        icons[key]:ClearAllPoints()
-        icons[key]:SetPoint("CENTER", UIParent, "CENTER", def.default.x, def.default.y)
-    end
+-- Puts the whole column back where it starts.
+function ZoneAlerts:ResetPosition()
+    DB().alertColPos, DB().skillIconPos = nil, nil
+    PlaceColumn()
 end
 
--- After a skin change: the skill icon's glow and badge take the skin's accent (the rare icon stays gold).
+-- After a skin change: nothing to do, the bar and chips are the leather look's own fixed colors.
 function ZoneAlerts:ApplySkin()
-    for key, f in pairs(icons) do
-        local gc = GlowColor(DEFS[key])
-        f.glow:SetVertexColor(gc[1], gc[2], gc[3])
-        f.badge:SetVertexColor(gc[1], gc[2], gc[3])
-        f.badgeRing:SetVertexColor(Brand.BG[1], Brand.BG[2], Brand.BG[3])
-    end
 end
 
 -- ── Events ───────────────────────────────────────────────────────
