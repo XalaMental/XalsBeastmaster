@@ -26,6 +26,7 @@ addonTable.Rares = {}
 addonTable.LearnAlert = {}
 addonTable.NamePlates = {}
 addonTable.NearAlert = {}
+addonTable.PetBook = {}
 addonTable.Hunt = {}
 addonTable.StableLog = {}
 addonTable.Spawns = {}
