@@ -153,6 +153,31 @@ function Art.Panel(f, stripHeight)
     return Art.Frame(f)
 end
 
+-- a rounded leather back with a thin iron edge: one picture cut into nine pieces, the four corners kept as they
+-- are and the rest stretched, so the corners stay round at any size (the frame must be at least 32 px each way)
+function Art.Rounded(frame)
+    local CORNER = 16
+    local cuts = { { 0, 0.25 }, { 0.25, 0.75 }, { 0.75, 1 } }
+    local p = {}
+    for row = 1, 3 do
+        for col = 1, 3 do
+            local t = frame:CreateTexture(nil, "BACKGROUND", nil, -4)
+            t:SetTexture("Interface\\AddOns\\XalsBeastmaster\\Textures\\AlertBar")
+            t:SetTexCoord(cuts[col][1], cuts[col][2], cuts[row][1], cuts[row][2])
+            p[row * 3 + col - 3] = t
+        end
+    end
+    p[1]:SetSize(CORNER, CORNER); p[1]:SetPoint("TOPLEFT")
+    p[3]:SetSize(CORNER, CORNER); p[3]:SetPoint("TOPRIGHT")
+    p[7]:SetSize(CORNER, CORNER); p[7]:SetPoint("BOTTOMLEFT")
+    p[9]:SetSize(CORNER, CORNER); p[9]:SetPoint("BOTTOMRIGHT")
+    p[2]:SetPoint("TOPLEFT", p[1], "TOPRIGHT"); p[2]:SetPoint("BOTTOMRIGHT", p[3], "BOTTOMLEFT")
+    p[4]:SetPoint("TOPLEFT", p[1], "BOTTOMLEFT"); p[4]:SetPoint("BOTTOMRIGHT", p[7], "TOPRIGHT")
+    p[6]:SetPoint("TOPLEFT", p[3], "BOTTOMLEFT"); p[6]:SetPoint("BOTTOMRIGHT", p[9], "TOPRIGHT")
+    p[8]:SetPoint("TOPLEFT", p[7], "TOPRIGHT"); p[8]:SetPoint("BOTTOMRIGHT", p[9], "BOTTOMLEFT")
+    p[5]:SetPoint("TOPLEFT", p[1], "BOTTOMRIGHT"); p[5]:SetPoint("BOTTOMRIGHT", p[9], "TOPLEFT")
+end
+
 -- the iron frame with a rivet on each corner; returns the layer that sits over everything else
 function Art.Frame(f)
     Art.Border(f, "iron", Art.EDGE)
@@ -248,19 +273,18 @@ local frames = {}
 local ITEMS = {
     aspectBarPos = { start = { "CENTER", 0, -170 }, w = 110, h = 34, secure = true },
     trapBarPos = { start = { "CENTER", 0, -215 }, w = 72, h = 34, secure = true },
+    buffBarPos = { start = { "CENTER", 0, -305 }, w = 110, h = 34, secure = true },
+    trackBarPos = { start = { "CENTER", 0, -350 }, w = 110, h = 34, secure = true },
+    missingBuffsPos = { start = { "CENTER", 0, 70 }, w = 130, h = 62, secure = true },
     hawkPos = { start = { "CENTER", 0, -125 }, w = 150, h = 40 },
     swingPos = { start = { "CENTER", 0, -260 }, w = 190, h = 30 },
     rangePos = { start = { "CENTER", 0, -232 }, w = 110, h = 22 },
     feedPos = { start = { "CENTER", -250, 0 }, w = 44, h = 44, secure = true },
     huntIconPos = { start = { "CENTER", 250, 140 }, w = 44, h = 44, secure = true },
-    skillIconPos = { start = { "CENTER", 250, 260 }, w = 40, h = 40, scale = "skillIconScale" },
-    rareIconPos = { start = { "CENTER", 250, 200 }, w = 40, h = 40, scale = "rareIconScale" },
+    alertColPos = { start = { "TOPLEFT", 60, -280 }, w = 40, h = 90 },
     trackerPos = { start = { "LEFT", 40, 40 }, w = 210, h = 96 },
     petXPPos = { start = { "CENTER", 0, 0 }, w = 120, h = 11, screenUnits = true },
     warnPos = { start = { "CENTER", 0, 180 }, w = 340, h = 62 },
-    learnAlertPos = { start = { "TOP", 0, -150 }, w = 320, h = 86 },
-    nearAlertPos = { start = { "TOP", 0, -240 }, w = 360, h = 100 },
-    rareAlertPos = { start = { "TOP", 0, -350 }, w = 320, h = 130 },
 }
 
 local function DB() return addonTable.Engine.GetDB() end
