@@ -110,6 +110,18 @@ end
 
 Pet.Fits = FitsFamily
 
+-- "Raptors" when only that family's pets can use the skill, or nil for a skill every pet can use.
+function Pet.OnlyFor(skill)
+    for _, ability in ipairs(PetData.ABILITIES) do
+        if ability.name == skill then
+            for _, f in ipairs(ability.families) do
+                if f == "All Families" then return nil end
+            end
+            return table.concat(ability.families, " and ")
+        end
+    end
+end
+
 -- ── What the hunter knows ────────────────────────────────────────
 local function SpellKnown(id)
     local ok, known = pcall(IsPlayerSpell, id)
