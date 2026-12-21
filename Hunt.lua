@@ -111,6 +111,8 @@ local function Build()
         local spot = current and current.spot
         if spot then
             GameTooltip:AddLine(("Closest area: %s %.0f, %.0f"):format(spot.zone or "?", spot.x, spot.y), 0.91, 0.78, 0.47)
+        elseif current then
+            GameTooltip:AddLine("No known place on the map, so no route.", 0.91, 0.78, 0.47)
         end
         GameTooltip:AddLine("|cff999999Left click:|r target it, mark it, ping")
         GameTooltip:AddLine("|cff999999Right click:|r end the hunt")
@@ -153,14 +155,18 @@ end
 
 -- The closest area to you, as a map pin and a Shortest Path route.
 local pinned, routed = false, false
+local routedBy
 
 local function Clear()
+    routedBy = nil
+    addonTable.Rares.CancelRetry()
     if pinned and C_Map and C_Map.ClearUserWaypoint then C_Map.ClearUserWaypoint() end
     if routed then addonTable.Rares.StopRoute() end
     pinned, routed = false, false
 end
 
-local function Point(spot)
+-- Pins the spot and starts the route; done() runs once the route add-on has given its final answer.
+local function Point(spot, done)
     if C_Map and C_Map.SetUserWaypoint and UiMapPoint and C_Map.CanSetUserWaypointOnMap
         and C_Map.CanSetUserWaypointOnMap(spot.map) then
         C_Map.SetUserWaypoint(UiMapPoint.CreateFromCoordinates(spot.map, spot.x / 100, spot.y / 100))
@@ -169,20 +175,48 @@ local function Point(spot)
         end
         pinned = true
     end
-    if addonTable.Rares.CanRoute() then
-        -- the same call Rares.Route makes, but silent
-        local ok, started = pcall(_G["ShortestPathForever"].API.Navigate, "Xal's Beastmaster",
-            spot.map, spot.x / 100, spot.y / 100, current.name)
-        routed = ok and started and true or false
+    addonTable.Rares.Start(spot.map, spot.x, spot.y, current.name, function(started, who)
+        routed, routedBy = started, who
+        done()
+    end)
+end
+
+local function Say(text)
+    print("|cffb88c38Xal's Beastmaster|r: " .. text)
+end
+
+-- Tells you, in chat, where the hunt is sending you, or why it cannot.
+local function Report(name, spot)
+    if not spot then
+        Say(name .. " has no known place on the map (it lives in a dungeon, or we have no spots for it yet), so there is no route to give you. The Hunt icon still targets it when it is near.")
+        return
+    end
+    local where = ("%s %.0f, %.0f"):format(spot.zone or "the map", spot.x, spot.y)
+    if routed then
+        Say("Hunting " .. name .. ": route started to " .. where .. " (" .. tostring(routedBy) .. ").")
+    elseif addonTable.Rares.CanRoute() then
+        Say("Hunting " .. name .. ": it lives around " .. where .. ", but the route add-on would not start the route."
+            .. (pinned and " Your map pin is set." or ""))
+    else
+        Say("Hunting " .. name .. ": it lives around " .. where .. ". No route add-on was found, so "
+            .. (pinned and "there is only a pin on your map." or "there is no route."))
     end
 end
 
 function Hunt.Start(name, skills)
-    if InCombatLockdown() then return false end
+    if InCombatLockdown() then
+        Say("You are in combat, so the hunt cannot start yet. Try again when the fight is over.")
+        return false
+    end
     Clear()
     current = { name = name, skills = skills }
     current.spot = addonTable.Spawns.Closest(name)
-    if current.spot then Point(current.spot) end
+    local spot = current.spot
+    if spot then
+        Point(spot, function() Report(name, spot) end)
+    else
+        Report(name, nil)
+    end
     Apply()
     return true
 end
