@@ -674,7 +674,7 @@ local function BuildFeedSettings(parent)
 
     local feed = NewCard(parent, "Feed button")
     Switch(feed, "Show it when your pet needs food",
-        "One click feeds your pet the best food in your bags. Right click it to never feed that food. Drag it anywhere.",
+        "A small icon for every food in your bags that your pet eats, best first. Click one to feed it. Right click one to never feed that food. Drag them anywhere.",
         "feedButton")
     CardPosition(feed, "Feed button position", "feedPos")
     CardLink(feed, "Reset the button's position", function() Feed.ResetPosition() end)
