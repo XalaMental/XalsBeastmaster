@@ -23,19 +23,13 @@ local Brand = setmetatable({
 -- ── Update this block every release to match CHANGELOG.md ──────
 -- (no "version" field here on purpose - see note above)
 W.WHATS_NEW = {
-    date = "December 16, 2026",
-    intro = "A tidier screen: your alerts now live in one column, and there are new bars to keep your buffs and aspects close.",
+    date = "December 21, 2026",
+    intro = "Hunt now sends you a route to the beast, every food your pet eats gets its own icon, and there is a new ammo counter.",
     sections = {
         { heading = "New", items = {
-            "The skill and rare icons sit in one column you can drag anywhere, and every pop-up slides out beside it.",
-            "A buff bar and a tracking bar, plus a pop-up when you have no aspect on or Trueshot Aura is off.",
-            "A small book by your pet's frame while it has a skill you have not learned.",
-            "Big red warnings that are easy to read, with no box and no flashing.",
-        } },
-        { heading = "Fixed", items = {
-            "The aspect and trap bars show up, and pressing your current aspect no longer switches it off.",
-            "The Hunt button stays up in combat and targets the beast when clicked.",
-            "Rare tames that teach a skill are listed with the other beasts in the zone too.",
+            "With Xal's Bearings or PathLab installed, Hunt sends you a route to the beast's spawn spot, and tells you in chat when it can't.",
+            "A small icon for every food your pet eats, with how many you carry. Click to feed, right click to never feed that food.",
+            "An ammo counter you can drag anywhere: a quiver with a bow or crossbow, a pouch with a gun.",
         } },
     },
 }
