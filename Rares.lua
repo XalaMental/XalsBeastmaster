@@ -133,27 +133,76 @@ end
 
 local OWNER = "Xal's Beastmaster"
 
--- Shortest Path Forever plans the journey (walking, flight paths, boats, zeppelins) and guides it.
--- Its public calls take the map position as 0-1, and are refused in combat.
-function Rares.CanRoute()
+-- Routes go to Xal's Bearings if it is installed, otherwise PathLab, otherwise Shortest Path Forever.
+-- Each is used as: Navigate(owner, map, x, y (0-1), title) and Cancel(owner).
+local function Router()
+    local B = _G["XalsBearingsAPI"]
+    if type(B) == "table" and type(B.SetDestination) == "function" then
+        return { Navigate = B.SetDestination, Cancel = B.Clear }, "Xal's Bearings"
+    end
+    local P = _G["PathlabAPI"]
+    if type(P) == "table" and type(P.SetGoal) == "function" then
+        return {
+            Navigate = function(owner, map, x, y, title) return (P.SetGoal(map, x, y, title, { owner = owner })) end,
+            -- only a goal we set ourselves is cleared
+            Cancel = function(owner)
+                local goal = P.GetGoal and P.GetGoal()
+                if goal and goal.owner == owner then P.ClearGoal(goal.id) end
+            end,
+        }, "PathLab"
+    end
     local spf = _G["ShortestPathForever"]
-    return spf and spf.API and spf.API.Navigate and true or false
+    if spf and spf.API and spf.API.Navigate then return spf.API, "Shortest Path Forever" end
+end
+
+function Rares.CanRoute()
+    return Router() ~= nil
+end
+
+-- Starts a route to a map spot (x, y as 0-100). Returns started, the name of the route add-on used.
+function Rares.Navigate(map, x, y, title)
+    local api, who = Router()
+    if not api then return false, nil end
+    local ok, started = pcall(api.Navigate, OWNER, map, x / 100, y / 100, title)
+    return ok and started and true or false, who
+end
+
+-- A newer route, or stopping one, drops a retry that is still waiting.
+local attempt = 0
+
+function Rares.CancelRetry()
+    attempt = attempt + 1
+end
+
+-- Starts a route. If the route add-on refuses, waits two seconds and tries once more. done(started, who)
+function Rares.Start(map, x, y, title, done)
+    Rares.CancelRetry()
+    local mine = attempt
+    local started, who = Rares.Navigate(map, x, y, title)
+    if started or not who then
+        done(started, who)
+        return
+    end
+    C_Timer.After(2, function()
+        if mine == attempt then done(Rares.Navigate(map, x, y, title)) end
+    end)
 end
 
 function Rares.Route(entry)
     if not Rares.CanRoute() then
-        print("|cffb88c38Xal's Beastmaster|r: travel routes need the Shortest Path Forever add-on.")
+        print("|cffb88c38Xal's Beastmaster|r: travel routes need the Xal's Bearings or PathLab add-on.")
         return false
     end
-    local ok, started = pcall(_G["ShortestPathForever"].API.Navigate, OWNER, entry.map, entry.x / 100, entry.y / 100, entry.name)
-    if not ok or not started then
-        print("|cffb88c38Xal's Beastmaster|r: could not start the route to " .. entry.name .. " (not while in combat).")
-        return false
-    end
+    Rares.Start(entry.map, entry.x, entry.y, entry.name, function(started)
+        if not started then
+            print("|cffb88c38Xal's Beastmaster|r: could not start the route to " .. entry.name .. " (not while in combat).")
+        end
+    end)
     return true
 end
 
 function Rares.StopRoute()
-    local spf = _G["ShortestPathForever"]
-    if spf and spf.API and spf.API.Cancel then pcall(spf.API.Cancel, OWNER) end
+    Rares.CancelRetry()
+    local api = Router()
+    if api and api.Cancel then pcall(api.Cancel, OWNER) end
 end
