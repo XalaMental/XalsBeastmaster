@@ -1,5 +1,16 @@
 # Xal's Beastmaster - Changelog
 
+## 1.1.1 - December 21, 2026
+
+---
+
+When I pressed Hunt, it would only target the beast if it was close to me. I wanted to know where to go to find it. Now, if you have Xal's Bearings or PathLab installed, Hunt sends you a route to the beast's spawn spot. It uses Bearings first, and if the route add-on refuses, it waits two seconds and tries again. I also fixed the feed pop-up. It used to show only one food, and now it shows a small icon for every food your pet eats. There's a new ammo counter too, which shows how much ammo you have left and can be dragged anywhere. Thank you for being part of the Xal family.
+
+### 🆕 New
+- **Routes from Hunt:** with Xal's Bearings or PathLab installed, Hunt sends you a route to the beast's spawn spot, and tells you in chat when it can't.
+- **Feed icons:** a small icon for every food your pet eats, with how many you carry. Click to feed, right click to never feed that food.
+- **Ammo counter:** a quiver with a bow or crossbow, a pouch with a gun, and how much ammo you have left. Drag it anywhere.
+
 ## 1.1.0 - December 16, 2026
 
 ---
