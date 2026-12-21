@@ -45,6 +45,7 @@ Journal.lua
 Tooltips.lua
 HuntMap.lua
 Feed.lua
+Ammo.lua
 Bars.lua
 Combat.lua
 Tracking.lua
