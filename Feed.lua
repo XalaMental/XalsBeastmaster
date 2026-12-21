@@ -1,8 +1,9 @@
 -- Feed.lua
--- Xal's Beastmaster - the Feed button, on screen only when your pet needs food, and buying ammo back up to the
--- amount you set when you open a vendor that sells it.
+-- Xal's Beastmaster - the Feed buttons, on screen only when your pet needs food: one small icon for every food in
+-- your bags that your pet eats (best first). Also buying ammo back up to the amount you set when you open a vendor
+-- that sells it.
 --
--- Feeding is protected, so the button is a secure button running a macro (Feed Pet, then the food). It cannot be
+-- Feeding is protected, so each icon is a secure button running a macro (Feed Pet, then the food). They cannot be
 -- set up, shown or hidden in a fight. Feed Pet is spell 6991 (the ID an installed Forever add-on uses).
 
 local addonName, addonTable = ...
@@ -10,10 +11,13 @@ local Feed = addonTable.Feed
 
 local FEED_PET = 6991
 local STACK = 200
-local SIZE = 44
+local SIZE = 30
+local GAP = 4
+local MAX_FOODS = 12
 
-local btn
+local bar
 local foodType
+local shownKey = ""
 
 local function DB() return addonTable.Engine.GetDB() end
 
@@ -38,77 +42,95 @@ local function TypeOf(id)
     return foodType[id]
 end
 
--- The best food in your bags that your pet eats: the highest item level, never one on the never-feed list.
-local function BestFood()
+-- Every food in your bags that your pet eats, best first (highest item level), never one on the never-feed list.
+-- { { id = itemID, level = itemLevel, count = how many you carry }, ... }
+local function FoodList()
     local family = UnitCreatureFamily("pet")
     local eats = family and addonTable.Pet.Food(family)
-    if not eats then return nil end
+    if not eats then return {} end
     local never = Feed.Never()
-    local best, bestLevel
+    local found, list = {}, {}
     for bag = 0, 4 do
         for slot = 1, C_Container.GetContainerNumSlots(bag) or 0 do
             local info = C_Container.GetContainerItemInfo(bag, slot)
             local id = info and info.itemID
-            local kind = id and not never[id] and TypeOf(id)
+            local kind = id and not found[id] and not never[id] and TypeOf(id)
             if kind and eats:find(kind, 1, true) then
                 local level = select(4, C_Item.GetItemInfo(id)) or 0
                 -- food far under the pet's level does nothing for it
-                if (UnitLevel("pet") or 0) - level <= 30 and (not best or level > bestLevel) then
-                    best, bestLevel = id, level
+                if (UnitLevel("pet") or 0) - level <= 30 then
+                    found[id] = true
+                    list[#list + 1] = { id = id, level = level, count = C_Item.GetItemCount(id) or 0 }
                 end
             end
         end
     end
-    return best
+    table.sort(list, function(a, b)
+        if a.level ~= b.level then return a.level > b.level end
+        return a.id < b.id
+    end)
+    while #list > MAX_FOODS do list[#list] = nil end
+    return list
 end
 
--- ── The button ───────────────────────────────────────────────────
+-- ── The buttons ──────────────────────────────────────────────────
 local function Place()
     local pos = DB().feedPos
-    btn:ClearAllPoints()
+    bar:ClearAllPoints()
     if pos and pos.point then
-        btn:SetPoint(pos.point, UIParent, pos.relPoint, pos.x, pos.y)
+        bar:SetPoint(pos.point, UIParent, pos.relPoint, pos.x, pos.y)
     else
-        btn:SetPoint("CENTER", UIParent, "CENTER", -250, 0)
+        bar:SetPoint("CENTER", UIParent, "CENTER", -250, 0)
     end
 end
 
-local function Build()
-    local f = CreateFrame("Button", "XalsBeastmasterFeed", UIParent, "SecureActionButtonTemplate")
-    f:SetSize(SIZE, SIZE)
-    f:SetFrameStrata("LOW")
-    f:SetMovable(true)
-    f:SetClampedToScreen(true)
-    f:RegisterForClicks("LeftButtonUp", "LeftButtonDown", "RightButtonUp")
-    f:RegisterForDrag("LeftButton")
-    f:SetAttribute("type1", "macro")
-    addonTable.MenuArt.Edge(f)
-    addonTable.Positions.Add("feedPos", f)
-    f.tex = f:CreateTexture(nil, "ARTWORK")
-    f.tex:SetAllPoints()
-    f.tex:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-    f:SetScript("OnDragStart", function(self)
-        if not InCombatLockdown() then self:StartMoving() end
+local function Button(i)
+    local b = CreateFrame("Button", nil, bar, "SecureActionButtonTemplate")
+    b:SetSize(SIZE, SIZE)
+    b:RegisterForClicks("LeftButtonUp", "LeftButtonDown", "RightButtonUp")
+    b:RegisterForDrag("LeftButton")
+    b:SetAttribute("type1", "macro")
+    addonTable.MenuArt.Edge(b)
+    b.tex = b:CreateTexture(nil, "ARTWORK")
+    b.tex:SetAllPoints()
+    b.tex:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+    b.count = b:CreateFontString(nil, "OVERLAY", "NumberFontNormalSmall")
+    b.count:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", -1, 2)
+    b:SetScript("OnDragStart", function()
+        if not InCombatLockdown() then bar:StartMoving() end
     end)
-    f:SetScript("OnDragStop", function(self)
-        self:StopMovingOrSizing()
-        local point, _, relPoint, x, y = self:GetPoint()
+    b:SetScript("OnDragStop", function()
+        bar:StopMovingOrSizing()
+        local point, _, relPoint, x, y = bar:GetPoint()
         DB().feedPos = { point = point, relPoint = relPoint, x = x, y = y }
     end)
-    f:SetScript("PostClick", function(self, button, down)
+    b:SetScript("PostClick", function(self, button, down)
         if button == "RightButton" and not down and self.food then
             Feed.Never()[self.food] = true
         end
     end)
-    f:SetScript("OnEnter", function(self)
-        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-        GameTooltip:SetText("Feed your pet", 0.91, 0.78, 0.47)
-        if self.food then GameTooltip:AddLine(ItemName(self.food), 1, 1, 1) end
+    b:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        if self.food then GameTooltip:SetItemByID(self.food) end
         GameTooltip:AddLine("|cff999999Left click:|r feed it")
         GameTooltip:AddLine("|cff999999Right click:|r never feed this food")
         GameTooltip:Show()
     end)
-    f:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    bar.buttons[i] = b
+    return b
+end
+
+local function Build()
+    local f = CreateFrame("Frame", "XalsBeastmasterFeed", UIParent)
+    f:SetSize(SIZE, SIZE)
+    f:SetFrameStrata("LOW")
+    f:SetMovable(true)
+    f:SetClampedToScreen(true)
+    f.buttons = {}
+    bar = f
+    addonTable.Positions.Add("feedPos", f)
+    Place()
     f:Hide()
     return f
 end
@@ -121,27 +143,41 @@ end
 
 local function Update()
     if InCombatLockdown() then return end
-    local food = Hungry() and IsPlayerSpell(FEED_PET) and BestFood()
-    if not food then
-        if btn then btn:Hide() end
+    local foods = Hungry() and IsPlayerSpell(FEED_PET) and FoodList()
+    if not foods or #foods == 0 then
+        if bar then bar:Hide() end
+        shownKey = ""
         return
     end
-    if not btn then
-        btn = Build()
-        Place()
-    end
-    if btn.food ~= food or not btn:IsShown() then
+    bar = bar or Build()
+
+    local ids = {}
+    for i, food in ipairs(foods) do ids[i] = food.id end
+    local key = table.concat(ids, ",")
+    if key ~= shownKey or not bar:IsShown() then
+        shownKey = key
         local spell = C_Spell.GetSpellName and C_Spell.GetSpellName(FEED_PET) or "Feed Pet"
-        btn.food = food
-        btn:SetAttribute("macrotext1", "/cast " .. spell .. "\n/use item:" .. food)
-        btn.tex:SetTexture(C_Item.GetItemIconByID(food))
-        btn:Show()
+        bar:SetSize(#foods * SIZE + (#foods - 1) * GAP, SIZE)
+        for i, food in ipairs(foods) do
+            local b = bar.buttons[i] or Button(i)
+            b.food = food.id
+            b:SetAttribute("macrotext1", "/cast " .. spell .. "\n/use item:" .. food.id)
+            b.tex:SetTexture(C_Item.GetItemIconByID(food.id))
+            b:ClearAllPoints()
+            b:SetPoint("TOPLEFT", bar, "TOPLEFT", (i - 1) * (SIZE + GAP), 0)
+            b:Show()
+        end
+        for i = #foods + 1, #bar.buttons do bar.buttons[i]:Hide() end
+        bar:Show()
+    end
+    for i, food in ipairs(foods) do
+        bar.buttons[i].count:SetText(food.count > 1 and food.count or "")
     end
 end
 
 function Feed.ResetPosition()
     DB().feedPos = nil
-    if btn and not InCombatLockdown() then Place() end
+    if bar and not InCombatLockdown() then Place() end
 end
 
 -- ── Buying ammo ──────────────────────────────────────────────────
@@ -169,9 +205,9 @@ function Feed:Init()
     events:SetScript("OnEvent", function(_, event)
         if event == "MERCHANT_SHOW" then
             Restock()
-        elseif btn and btn:IsShown() then
+        elseif bar and bar:IsShown() then
             -- a secure button can still be hidden just as the fight starts
-            btn:Hide()
+            bar:Hide()
         end
     end)
     C_Timer.NewTicker(1, Update)
