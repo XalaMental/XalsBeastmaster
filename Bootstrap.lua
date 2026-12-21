@@ -16,6 +16,7 @@ addonTable.Journal = {}
 addonTable.Tooltips = {}
 addonTable.HuntMap = {}
 addonTable.Feed = {}
+addonTable.Ammo = {}
 addonTable.Bars = {}
 addonTable.Combat = {}
 addonTable.Tracking = {}
