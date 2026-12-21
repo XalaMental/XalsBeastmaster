@@ -79,6 +79,9 @@ function Engine:Init()
     -- The Feed button and ammo buying.
     addonTable.Feed:Init()
 
+    -- The ammo counter.
+    addonTable.Ammo:Init()
+
     -- Aspect and trap bars, and hawk timers.
     addonTable.Bars:Init()
 
