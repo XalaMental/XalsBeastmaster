@@ -167,6 +167,18 @@ function Rares.Navigate(map, x, y, title)
     return ok and started and true or false, who
 end
 
+-- Without Xal's Bearings, the first route of a login shows a pop-up suggesting it. Any other route add-on still
+-- does the routing, without saying so.
+local suggested = false
+
+function Rares.SuggestBearings()
+    local _, who = Router()
+    if suggested or who == "Xal's Bearings" then return end
+    suggested = true
+    addonTable.NearAlert.Say("Xal's Bearings", {}, "FOR ROUTES, WE SUGGEST",
+        "Get Xal's Bearings on CurseForge for routes to your beasts.")
+end
+
 -- A newer route, or stopping one, drops a retry that is still waiting.
 local attempt = 0
 
@@ -176,6 +188,7 @@ end
 
 -- Starts a route. If the route add-on refuses, waits two seconds and tries once more. done(started, who)
 function Rares.Start(map, x, y, title, done)
+    Rares.SuggestBearings()
     Rares.CancelRetry()
     local mine = attempt
     local started, who = Rares.Navigate(map, x, y, title)
@@ -190,7 +203,7 @@ end
 
 function Rares.Route(entry)
     if not Rares.CanRoute() then
-        print("|cffb88c38Xal's Beastmaster|r: travel routes need the Xal's Bearings or PathLab add-on.")
+        Rares.SuggestBearings()
         return false
     end
     Rares.Start(entry.map, entry.x, entry.y, entry.name, function(started)
