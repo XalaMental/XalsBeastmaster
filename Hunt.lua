@@ -153,12 +153,10 @@ function Hunt.Is(name)
     return current ~= nil and current.name == name
 end
 
--- The closest area to you, as a map pin and a Shortest Path route.
+-- The closest area to you, as a map pin and a route.
 local pinned, routed = false, false
-local routedBy
 
 local function Clear()
-    routedBy = nil
     addonTable.Rares.CancelRetry()
     if pinned and C_Map and C_Map.ClearUserWaypoint then C_Map.ClearUserWaypoint() end
     if routed then addonTable.Rares.StopRoute() end
@@ -175,8 +173,8 @@ local function Point(spot, done)
         end
         pinned = true
     end
-    addonTable.Rares.Start(spot.map, spot.x, spot.y, current.name, function(started, who)
-        routed, routedBy = started, who
+    addonTable.Rares.Start(spot.map, spot.x, spot.y, current.name, function(started)
+        routed = started
         done()
     end)
 end
@@ -193,13 +191,12 @@ local function Report(name, spot)
     end
     local where = ("%s %.0f, %.0f"):format(spot.zone or "the map", spot.x, spot.y)
     if routed then
-        Say("Hunting " .. name .. ": route started to " .. where .. " (" .. tostring(routedBy) .. ").")
+        Say("Hunting " .. name .. ": route started to " .. where .. ".")
     elseif addonTable.Rares.CanRoute() then
-        Say("Hunting " .. name .. ": it lives around " .. where .. ", but the route add-on would not start the route."
+        Say("Hunting " .. name .. ": it lives around " .. where .. ", but the route would not start."
             .. (pinned and " Your map pin is set." or ""))
     else
-        Say("Hunting " .. name .. ": it lives around " .. where .. ". No route add-on was found, so "
-            .. (pinned and "there is only a pin on your map." or "there is no route."))
+        Say("Hunting " .. name .. ": it lives around " .. where .. "." .. (pinned and " Your map pin is set." or ""))
     end
 end
 
