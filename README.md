@@ -16,7 +16,7 @@ A hunter's companion for your pet. It shows what your pet has learned and what i
 - **Combat helpers** - aspect, trap, buff and tracking bars, a pop-up when you have no aspect on, hawk timers, swing timers, range marker and target tracking.
 - **Settings** - turn anything off, drag it anywhere, or type exact X and Y positions.
 
-Routes use Xal's Bearings when it is installed, otherwise PathLab.
+Suggested add-on for routes: Xal's Bearings.
 
 ## Commands
 
