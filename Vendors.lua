@@ -73,5 +73,7 @@ function Vendors.Go(button)
     end
     if addonTable.Rares.CanRoute() then
         addonTable.Rares.Route({ map = spot.map, x = spot.x * 100, y = spot.y * 100, name = spot.name })
+    else
+        addonTable.Rares.SuggestBearings()
     end
 end
