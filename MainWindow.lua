@@ -586,7 +586,7 @@ local function BeastCard(opts)
     local GAP = 16
     local edge = -12
     local right = -12
-    if opts.rare and opts.rare.map and not opts.tooHigh and Rares.CanRoute() then
+    if opts.rare and opts.rare.map and not opts.tooHigh then
         local go = LinkButton(card, "Route", 84, function() Rares.Route(opts.rare) end, BLUE)
         go:SetPoint("TOPRIGHT", card, "TOPRIGHT", -12, -10)
         local stop = LinkButton(card, "Stop route", 84, function() Rares.StopRoute() end)
@@ -763,9 +763,6 @@ end
 
 local function BuildRares()
     Paragraph("Rare and unique tames, each with where it is and the skills it teaches. A star marks a special tame.", Brand.DESC_COLOR, 0)
-    if not Rares.CanRoute() then
-        Paragraph("Travel routes need the Shortest Path Forever add-on.", Brand.DESC_COLOR, 2)
-    end
     -- the ones in the zone you are standing in come first
     local here = ZoneAlerts.RareEntries()
     if #here > 0 and Fold("rare-here", "In " .. GetZoneText(), 18) then
@@ -847,9 +844,6 @@ end
 -- The special tames: what makes each one different from an ordinary tame.
 local function BuildSpecial()
     Paragraph("Tames with something no ordinary tame has. Each one has a star wherever it is listed.", Brand.DESC_COLOR, 0)
-    if not Rares.CanRoute() then
-        Paragraph("Travel routes need the Shortest Path Forever add-on.", Brand.DESC_COLOR, 2)
-    end
     local sorted = {}
     for _, s in ipairs(Rares.SPECIAL) do sorted[#sorted + 1] = s end
     table.sort(sorted, function(a, b)
