@@ -1,5 +1,15 @@
 # Xal's Beastmaster - Changelog
 
+## 1.1.2 - December 23, 2026
+
+---
+
+Just a little one today. A bit of tidying up around routes, so finding your next pet feels smoother and stays out of your way. Thanks for being part of the Xal family!
+
+### 🔧 Changed
+- Tidied up how routes work and what they say in chat.
+- The route button on rare tames is always there now.
+
 ## 1.1.1 - December 21, 2026
 
 ---
