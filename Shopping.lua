@@ -231,6 +231,8 @@ function Shopping.Next(quiet)
     end
     if addonTable.Rares.CanRoute() then
         addonTable.Rares.Route({ map = spot.map, x = spot.x, y = spot.y, name = best.name })
+    else
+        addonTable.Rares.SuggestBearings()
     end
 end
 
