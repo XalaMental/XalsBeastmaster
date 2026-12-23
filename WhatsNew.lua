@@ -23,13 +23,12 @@ local Brand = setmetatable({
 -- ── Update this block every release to match CHANGELOG.md ──────
 -- (no "version" field here on purpose - see note above)
 W.WHATS_NEW = {
-    date = "December 21, 2026",
-    intro = "Hunt now sends you a route to the beast, every food your pet eats gets its own icon, and there is a new ammo counter.",
+    date = "December 23, 2026",
+    intro = "A little bit of tidying up around routes.",
     sections = {
-        { heading = "New", items = {
-            "With Xal's Bearings or PathLab installed, Hunt sends you a route to the beast's spawn spot, and tells you in chat when it can't.",
-            "A small icon for every food your pet eats, with how many you carry. Click to feed, right click to never feed that food.",
-            "An ammo counter you can drag anywhere: a quiver with a bow or crossbow, a pouch with a gun.",
+        { heading = "Changed", items = {
+            "Tidied up how routes work and what they say in chat.",
+            "The route button on rare tames is always there now.",
         } },
     },
 }
