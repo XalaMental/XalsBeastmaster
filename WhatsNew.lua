@@ -23,12 +23,11 @@ local Brand = setmetatable({
 -- ── Update this block every release to match CHANGELOG.md ──────
 -- (no "version" field here on purpose - see note above)
 W.WHATS_NEW = {
-    date = "December 23, 2026",
-    intro = "A little bit of tidying up around routes.",
+    date = "December 25, 2026",
+    intro = "Merry Christmas! Just a small one today.",
     sections = {
-        { heading = "Changed", items = {
-            "Tidied up how routes work and what they say in chat.",
-            "The route button on rare tames is always there now.",
+        { heading = "New", items = {
+            "Your tracking switches back on after you die. There's a switch for it under Tracking.",
         } },
     },
 }
