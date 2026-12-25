@@ -778,6 +778,7 @@ local function BuildCombatSettings(parent)
     CardLink(card, "Reset their positions", function() addonTable.Combat.ResetPositions() end)
     local tracking = NewCard(parent, "Tracking")
     Switch(tracking, "Match my target", "Target an enemy and your tracking switches to its type. Each switch uses a global cooldown.", "autoTrack")
+    Switch(tracking, "Keep it after death", "Dying turns tracking off. This switches back on what you had.", "keepTrack")
 end
 
 -- ── Sounds ───────────────────────────────────────────────────────
@@ -800,7 +801,7 @@ local function BuildMinimap(parent)
 end
 
 -- ── Data ─────────────────────────────────────────────────────────
-local SETTING_KEYS = { "whatsNew", "learnAlert", "nearAlert", "petBook", "huntIconPos", "alertColPos", "windowScale", "nameplates", "skillIconHide", "skillIconScale", "rareIconHide", "rareIconScale", "tracker", "trackerPos", "petXP", "warnNoPet", "warnDead", "warnHealth", "warnPassive", "warnGrowl", "warnHungry", "warnAmmo", "ammoLow", "warnThreat", "warnPos", "soundWarn", "soundThreat", "shopAlert", "shopZone", "trackerAlways", "beastTip", "petTip", "huntDots", "feedButton", "feedPos", "neverFeed", "ammoRestock", "aspectBar", "trapBar", "aspectBarPos", "trapBarPos", "warnAspect", "warnCheetah", "hawkTimers", "hawkPos", "swingTimers", "swingPos", "rangeMarker", "rangePos", "autoTrack", "rareAlert", "rareIgnore", "soundRare", "petXPPos", "petXPWidth", "petXPHeight", "petXPScale", "petXPText", "petXPLabel", "petXPNumbers", "petXPPercent", "petXPColor", "ignoredSkills" }
+local SETTING_KEYS = { "whatsNew", "learnAlert", "nearAlert", "petBook", "huntIconPos", "alertColPos", "windowScale", "nameplates", "skillIconHide", "skillIconScale", "rareIconHide", "rareIconScale", "tracker", "trackerPos", "petXP", "warnNoPet", "warnDead", "warnHealth", "warnPassive", "warnGrowl", "warnHungry", "warnAmmo", "ammoLow", "warnThreat", "warnPos", "soundWarn", "soundThreat", "shopAlert", "shopZone", "trackerAlways", "beastTip", "petTip", "huntDots", "feedButton", "feedPos", "neverFeed", "ammoRestock", "aspectBar", "trapBar", "aspectBarPos", "trapBarPos", "warnAspect", "warnCheetah", "hawkTimers", "hawkPos", "swingTimers", "swingPos", "rangeMarker", "rangePos", "autoTrack", "keepTrack", "rareAlert", "rareIgnore", "soundRare", "petXPPos", "petXPWidth", "petXPHeight", "petXPScale", "petXPText", "petXPLabel", "petXPNumbers", "petXPPercent", "petXPColor", "ignoredSkills" }
 
 for _, bar in ipairs({ "aspectBar", "trapBar", "buffBar", "trackBar", "missingBuffs" }) do
     for _, suffix in ipairs({ "", "Size", "Gap", "Vertical", "Hover", "Pos" }) do
