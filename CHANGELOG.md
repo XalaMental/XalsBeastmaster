@@ -1,5 +1,14 @@
 # Xal's Beastmaster - Changelog
 
+## 1.1.3 - December 25, 2026
+
+---
+
+Merry Christmas! Just a small one today. I fixed a little annoyance so dying doesn't leave you hunting around for your tracking again. Thanks for being part of the Xal family!
+
+### 🆕 New
+- Your tracking switches back on after you die. There's a switch for it under Tracking.
+
 ## 1.1.2 - December 23, 2026
 
 ---
