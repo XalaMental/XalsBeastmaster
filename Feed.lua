@@ -198,6 +198,49 @@ local function Restock()
     end
 end
 
+-- ── Better ammo at this vendor ───────────────────────────────────
+local PROJECTILE = 6                                      -- item class: arrows and bullets
+
+-- item level, the level needed to use it, class, subclass and icon; nil while the game is still loading the item
+local function AmmoInfo(id)
+    local name, _, _, power, needs, _, _, _, _, icon, _, class, subclass = C_Item.GetItemInfo(id)
+    if not name then return nil end
+    return { name = name, power = power or 0, needs = needs or 0, class = class, subclass = subclass, icon = icon }
+end
+
+local function BetterAmmo(secondTry)
+    if DB().betterAmmo == false or InCombatLockdown() then return end
+    local ammo = GetInventoryItemID("player", 0)
+    if not ammo or not (GetMerchantNumItems and GetMerchantItemID and C_Item.GetItemInfo) then return end
+    local mine = AmmoInfo(ammo)
+    local loading = not mine
+    local level = UnitLevel("player") or 1
+    local best, bestID
+    for i = 1, GetMerchantNumItems() do
+        local id = GetMerchantItemID(i)
+        local info = id and AmmoInfo(id)
+        if id and not info then
+            loading = true
+        elseif info and mine and info.class == PROJECTILE and info.subclass == mine.subclass
+            and info.needs <= level and info.power > mine.power
+            and (not best or info.power > best.power) then
+            best, bestID = info, id
+        end
+    end
+    -- the first look at a vendor can come before the game knows the items: look once more
+    if loading and not secondTry then
+        C_Timer.After(1, function()
+            local shop = _G["MerchantFrame"]
+            if shop and shop:IsShown() then BetterAmmo(true) end
+        end)
+        return
+    end
+    -- nothing to say if you are already carrying it
+    if not best or (C_Item.GetItemCount(bestID) or 0) > 0 then return end
+    addonTable.NearAlert.Say(best.name, {}, "BETTER AMMO HERE",
+        "Stronger than what you have equipped, and you can use it now.", best.icon)
+end
+
 local events = CreateFrame("Frame")
 function Feed:Init()
     events:RegisterEvent("MERCHANT_SHOW")
@@ -205,6 +248,7 @@ function Feed:Init()
     events:SetScript("OnEvent", function(_, event)
         if event == "MERCHANT_SHOW" then
             Restock()
+            BetterAmmo()
         elseif bar and bar:IsShown() then
             -- a secure button can still be hidden just as the fight starts
             bar:Hide()
