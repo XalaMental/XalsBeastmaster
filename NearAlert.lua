@@ -86,8 +86,8 @@ local function Show(name, skills, eyebrow, subText, art, green, ignorable)
 end
 
 -- The same pop-up with its own heading and words (the shopping list uses it).
-function NearAlert.Say(title, skills, eyebrow, sub)
-    Show(title, skills or {}, eyebrow, sub)
+function NearAlert.Say(title, skills, eyebrow, sub, art)
+    Show(title, skills or {}, eyebrow, sub, art)
 end
 
 -- Called by NamePlates.lua for a beast on a nameplate that teaches these skills.
