@@ -724,6 +724,7 @@ local function BuildFeedSettings(parent)
 
     local ammo = NewCard(parent, "Buy ammo")
     CardDesc(ammo, "At a vendor that sells the ammo you have equipped, buys it in stacks of 200 up to this amount. This spends your money. 0 is off.", 10)
+    Switch(ammo, "Better ammo heads-up", "Tells you when a vendor sells stronger ammo you can use.", "betterAmmo")
     CardSlider(ammo, "Keep this much", 0, 3000, 200, tonumber(db.ammoRestock) or 0,
         function(v) v = math.floor(v + 0.5) return v == 0 and "Off" or tostring(v) end,
         function(v) db.ammoRestock = math.floor(v + 0.5) end)
@@ -801,7 +802,7 @@ local function BuildMinimap(parent)
 end
 
 -- ── Data ─────────────────────────────────────────────────────────
-local SETTING_KEYS = { "whatsNew", "learnAlert", "nearAlert", "petBook", "huntIconPos", "alertColPos", "windowScale", "nameplates", "skillIconHide", "skillIconScale", "rareIconHide", "rareIconScale", "tracker", "trackerPos", "petXP", "warnNoPet", "warnDead", "warnHealth", "warnPassive", "warnGrowl", "warnHungry", "warnAmmo", "ammoLow", "warnThreat", "warnPos", "soundWarn", "soundThreat", "shopAlert", "shopZone", "trackerAlways", "beastTip", "petTip", "huntDots", "feedButton", "feedPos", "neverFeed", "ammoRestock", "aspectBar", "trapBar", "aspectBarPos", "trapBarPos", "warnAspect", "warnCheetah", "hawkTimers", "hawkPos", "swingTimers", "swingPos", "rangeMarker", "rangePos", "autoTrack", "keepTrack", "rareAlert", "rareIgnore", "soundRare", "petXPPos", "petXPWidth", "petXPHeight", "petXPScale", "petXPText", "petXPLabel", "petXPNumbers", "petXPPercent", "petXPColor", "ignoredSkills" }
+local SETTING_KEYS = { "whatsNew", "learnAlert", "nearAlert", "petBook", "huntIconPos", "alertColPos", "windowScale", "nameplates", "skillIconHide", "skillIconScale", "rareIconHide", "rareIconScale", "tracker", "trackerPos", "petXP", "warnNoPet", "warnDead", "warnHealth", "warnPassive", "warnGrowl", "warnHungry", "warnAmmo", "ammoLow", "warnThreat", "warnPos", "soundWarn", "soundThreat", "shopAlert", "shopZone", "trackerAlways", "beastTip", "petTip", "huntDots", "feedButton", "feedPos", "neverFeed", "ammoRestock", "betterAmmo", "aspectBar", "trapBar", "aspectBarPos", "trapBarPos", "warnAspect", "warnCheetah", "hawkTimers", "hawkPos", "swingTimers", "swingPos", "rangeMarker", "rangePos", "autoTrack", "keepTrack", "rareAlert", "rareIgnore", "soundRare", "petXPPos", "petXPWidth", "petXPHeight", "petXPScale", "petXPText", "petXPLabel", "petXPNumbers", "petXPPercent", "petXPColor", "ignoredSkills" }
 
 for _, bar in ipairs({ "aspectBar", "trapBar", "buffBar", "trackBar", "missingBuffs" }) do
     for _, suffix in ipairs({ "", "Size", "Gap", "Vertical", "Hover", "Pos" }) do
