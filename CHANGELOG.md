@@ -1,5 +1,14 @@
 # Xal's Beastmaster - Changelog
 
+## 1.1.4 - December 29, 2026
+
+---
+
+Another small one today. I got tired of finding out late that there was better ammo to be had, so now Beastmaster gives you a nudge about it. Thanks for being part of the Xal family!
+
+### 🆕 New
+- A pop-up when a vendor sells stronger ammo you can use. There's a switch for it under Food & ammo.
+
 ## 1.1.3 - December 25, 2026
 
 ---
