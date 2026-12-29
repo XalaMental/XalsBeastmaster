@@ -23,11 +23,11 @@ local Brand = setmetatable({
 -- ── Update this block every release to match CHANGELOG.md ──────
 -- (no "version" field here on purpose - see note above)
 W.WHATS_NEW = {
-    date = "December 25, 2026",
-    intro = "Merry Christmas! Just a small one today.",
+    date = "December 29, 2026",
+    intro = "Another small one today.",
     sections = {
         { heading = "New", items = {
-            "Your tracking switches back on after you die. There's a switch for it under Tracking.",
+            "A pop-up when a vendor sells stronger ammo you can use. There's a switch for it under Food & ammo.",
         } },
     },
 }
