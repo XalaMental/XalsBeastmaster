@@ -503,6 +503,13 @@ local function BuildPopups(parent)
         function(on) db.nearAlert = on and true or false end)
     CardLink(near, "Show a sample pop-up", function() addonTable.NearAlert.Test() end)
 
+    local levelup = NewCard(parent, "Level up pop-up")
+    CardToggle(levelup, "Pop up when a new level lets me tame a new skill",
+        "After you level up, a small window names the skill ranks you can now go and tame.",
+        nil,
+        function() return db.levelAlert ~= false end,
+        function(on) db.levelAlert = on and true or false end)
+
     local book = NewCard(parent, "Book on the pet frame")
     CardToggle(book, "Show a small book on my pet's frame while it has a skill I have not learned",
         "A little book sits beside your pet's unit frame (EllesmereUI's, or the stock one) as long as your pet has a skill rank you still need to learn. It goes away once you learn it. Hover it to see which skills.",
@@ -802,7 +809,7 @@ local function BuildMinimap(parent)
 end
 
 -- ── Data ─────────────────────────────────────────────────────────
-local SETTING_KEYS = { "whatsNew", "learnAlert", "nearAlert", "petBook", "huntIconPos", "alertColPos", "windowScale", "nameplates", "skillIconHide", "skillIconScale", "rareIconHide", "rareIconScale", "tracker", "trackerPos", "petXP", "warnNoPet", "warnDead", "warnHealth", "warnPassive", "warnGrowl", "warnHungry", "warnAmmo", "ammoLow", "warnThreat", "warnPos", "soundWarn", "soundThreat", "shopAlert", "shopZone", "trackerAlways", "beastTip", "petTip", "huntDots", "feedButton", "feedPos", "neverFeed", "ammoRestock", "betterAmmo", "aspectBar", "trapBar", "aspectBarPos", "trapBarPos", "warnAspect", "warnCheetah", "hawkTimers", "hawkPos", "swingTimers", "swingPos", "rangeMarker", "rangePos", "autoTrack", "keepTrack", "rareAlert", "rareIgnore", "soundRare", "petXPPos", "petXPWidth", "petXPHeight", "petXPScale", "petXPText", "petXPLabel", "petXPNumbers", "petXPPercent", "petXPColor", "ignoredSkills" }
+local SETTING_KEYS = { "whatsNew", "learnAlert", "nearAlert", "levelAlert", "petBook", "huntIconPos", "alertColPos", "windowScale", "nameplates", "skillIconHide", "skillIconScale", "rareIconHide", "rareIconScale", "tracker", "trackerPos", "petXP", "warnNoPet", "warnDead", "warnHealth", "warnPassive", "warnGrowl", "warnHungry", "warnAmmo", "ammoLow", "warnThreat", "warnPos", "soundWarn", "soundThreat", "shopAlert", "shopZone", "trackerAlways", "beastTip", "petTip", "huntDots", "feedButton", "feedPos", "neverFeed", "ammoRestock", "betterAmmo", "aspectBar", "trapBar", "aspectBarPos", "trapBarPos", "warnAspect", "warnCheetah", "hawkTimers", "hawkPos", "swingTimers", "swingPos", "rangeMarker", "rangePos", "autoTrack", "keepTrack", "rareAlert", "rareIgnore", "soundRare", "petXPPos", "petXPWidth", "petXPHeight", "petXPScale", "petXPText", "petXPLabel", "petXPNumbers", "petXPPercent", "petXPColor", "ignoredSkills" }
 
 for _, bar in ipairs({ "aspectBar", "trapBar", "buffBar", "trackBar", "missingBuffs" }) do
     for _, suffix in ipairs({ "", "Size", "Gap", "Vertical", "Hover", "Pos" }) do
