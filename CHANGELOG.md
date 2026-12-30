@@ -1,5 +1,14 @@
 # Xal's Beastmaster - Changelog
 
+## 1.1.5 - December 30, 2026
+
+---
+
+Just a little one today. Levelling up should feel like it gets you something, so now Beastmaster lets you know when there's something new to go and tame. Thanks for being part of the Xal family!
+
+### 🆕 New
+- A pop-up after you level up, naming the new skills you can go and tame. There's a switch for it with the other pop-ups.
+
 ## 1.1.4 - December 29, 2026
 
 ---
