@@ -208,6 +208,54 @@ local function QueuePetCheck(delay)
     C_Timer.After(delay, CheckPet)
 end
 
+-- ── A level up opens new skill ranks ─────────────────────────────
+-- A rank opens at the higher of the level it needs and the level of the lowest beast that teaches it.
+local levelFrom, levelTo   -- levels gained and not yet announced (a fight holds the pop-up back)
+
+local function Opened(from, to)
+    local out = {}
+    for _, ability in ipairs(PetData.ABILITIES) do
+        for _, r in ipairs(ability.ranks) do
+            local lowest
+            for _, t in ipairs(r.teachers or {}) do
+                local low = tonumber(tostring(t[3]):match("^(%d+)"))
+                if low and (not lowest or low < lowest) then lowest = low end
+            end
+            local opens = lowest and math.max(lowest, r.level or 0)
+            if opens and opens > from and opens <= to and addonTable.Pet.Highest(ability.name) < r.rank then
+                out[#out + 1] = { ability.name, r.rank }
+            end
+        end
+    end
+    return addonTable.Pet.Wanted(out)
+end
+
+local function LevelNews()
+    if not levelTo or InCombatLockdown() then return end
+    local from, to = levelFrom, levelTo
+    levelFrom, levelTo = nil, nil
+    if addonTable.Engine.GetDB().levelAlert == false then return end
+    local _, class = UnitClass("player")
+    if class ~= "HUNTER" then return end
+    local skills = Opened(from, to)
+    if #skills == 0 then return end
+    local parts = {}
+    for _, s in ipairs(skills) do parts[#parts + 1] = s[1] .. " " .. s[2] end
+    Show("Level " .. to, skills, "NEW SKILLS TO TAME",
+        "You can now go and get " .. table.concat(parts, ", "))
+end
+
+local levels = CreateFrame("Frame")
+levels:RegisterEvent("PLAYER_LEVEL_UP")
+levels:RegisterEvent("PLAYER_REGEN_ENABLED")
+levels:SetScript("OnEvent", function(_, event, newLevel)
+    if event == "PLAYER_LEVEL_UP" then
+        levelFrom, levelTo = levelFrom or (newLevel - 1), newLevel
+    end
+    -- a moment later, so the level-up fanfare has passed
+    if levelTo then C_Timer.After(3, LevelNews) end
+end)
+
 -- ── Pet unit-frame tooltip ───────────────────────────────────────
 -- Hovering your pet adds a line for each skill it has that you have not learned yet, or one line saying you have
 -- learned them all. Says nothing when the game cannot tell what you know.
