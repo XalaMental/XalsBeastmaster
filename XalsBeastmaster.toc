@@ -30,6 +30,7 @@ LearnAlert.lua
 NamePlates.lua
 NearAlert.lua
 PetBook.lua
+TrainingMarks.lua
 SpawnData.lua
 Spawns.lua
 Hunt.lua
