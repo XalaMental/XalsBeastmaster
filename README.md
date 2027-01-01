@@ -12,7 +12,7 @@ A hunter's companion for your pet. It shows what your pet has learned and what i
 - **Bestiary** - every beast we know, with its 3D model, family diet and skills, and your taming progress.
 - **Hunting** - a Hunt button that targets, marks and pings the beast, with spawn spots on the world map and minimap.
 - **Alerts** - a column with your zone's skill and rare icons that you can put anywhere, with pop-ups sliding out beside it for learned skills, new skills to tame when you level, nearby skills and rares, plus a nameplate marker.
-- **Pet care** - tracker, pet experience bar, a feeding icon for every food your pet eats, a draggable ammo counter, ammo restocking, a heads-up when a vendor sells stronger ammo, warnings, and a small book by your pet's frame while it has a skill you have not learned.
+- **Pet care** - tracker, pet experience bar, a feeding icon for every food your pet eats, a draggable ammo counter, ammo restocking, marks in Beast Training for skills your pet still needs, a heads-up when a vendor sells stronger ammo, warnings, and a small book by your pet's frame while it has a skill you have not learned.
 - **Combat helpers** - aspect, trap, buff and tracking bars, a pop-up when you have no aspect on, hawk timers, swing timers, range marker, target tracking, and tracking that comes back after you die.
 - **Settings** - turn anything off, drag it anywhere, or type exact X and Y positions.
 
