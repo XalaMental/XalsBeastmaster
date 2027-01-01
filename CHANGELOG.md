@@ -1,5 +1,14 @@
 # Xal's Beastmaster - Changelog
 
+## 1.1.6 - January 1, 2027
+
+---
+
+A small one to start the year. Spending training points shouldn't mean comparing lists, so Beastmaster now points out what your pet still needs. Happy new year, and thanks for being part of the Xal family!
+
+### 🆕 New
+- A yellow ! in the Beast Training window beside the skills your pet still needs. There's a switch for it with the pop-ups.
+
 ## 1.1.5 - December 30, 2026
 
 ---
