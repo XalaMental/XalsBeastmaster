@@ -23,11 +23,11 @@ local Brand = setmetatable({
 -- ── Update this block every release to match CHANGELOG.md ──────
 -- (no "version" field here on purpose - see note above)
 W.WHATS_NEW = {
-    date = "December 30, 2026",
-    intro = "Just a little one today.",
+    date = "January 1, 2027",
+    intro = "A small one to start the year.",
     sections = {
         { heading = "New", items = {
-            "A pop-up after you level up, naming the new skills you can go and tame.",
+            "A yellow ! in the Beast Training window beside the skills your pet still needs.",
         } },
     },
 }
